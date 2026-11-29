@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"log"
 	"math"
 
 	"github.com/beefsack/go-astar"
@@ -18,7 +19,11 @@ type searchNode struct {
 // Cost function of the A* Algorithm, Euclidian distance + illegalness * security coefficient of the driver(lambda)
 // The higher is lambda, the safer drives the agent
 func (p *Profile) cost(node *Node, arc *Arc) float64 {
-	return p.Lambda*float64(arc.rule.illegalness) + float64(node.pos.GetDistanceWith(arc.nextNode.pos))
+	if arc.rule == nil {
+		return float64(node.pos.GetDistanceWith(arc.nextNode.pos))
+	} else {
+		return p.Lambda*float64(arc.rule.illegalness) + float64(node.pos.GetDistanceWith(arc.nextNode.pos))
+	}
 }
 
 // Function of the A* package, modified for our needs
@@ -26,7 +31,6 @@ func (s searchNode) PathNeighbors() []astar.Pather {
 	res := make([]astar.Pather, 0, len(s.node.arcs))
 	for _, arc := range s.node.arcs {
 		res = append(res, searchNode{arc.nextNode, s.profile})
-
 	}
 	return res
 }
@@ -48,7 +52,11 @@ func (s searchNode) PathEstimatedCost(to astar.Pather) float64 {
 }
 
 // The function to call
-func FindPath(from, to *Node, p *Profile) ([]*Node, float64, bool) {
+func FindPath(from *Node, to *Node, p *Profile) ([]*Node, float64, bool) {
+	if from == nil || to == nil || p == nil {
+		log.Println("FindPath: nil pointer passé en paramètre")
+		return nil, 0, false
+	}
 	invertedPath, cost, found := astar.Path(searchNode{from, p}, searchNode{to, p}) // invertedPath is from last to first
 	if !found {
 		return nil, 0, false

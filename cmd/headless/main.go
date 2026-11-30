@@ -23,7 +23,7 @@ func main() {
 
 	for _, a := range agents {
 		a.Percept()
-		a.Deliberate() // appelle la bonne version selon le type
+		a.Deliberate()
 		a.Act()
 		fmt.Println(a)
 

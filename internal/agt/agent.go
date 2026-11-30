@@ -74,7 +74,7 @@ func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary = travel
 }
 
-// Appelé quand on utilie fmt.println(b)
+// Appelé quand on utilies fmt.println(b)
 func (b *BaseAgent) String() string {
 	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %d", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, b.goal)
 }

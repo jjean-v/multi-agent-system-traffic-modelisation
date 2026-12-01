@@ -103,3 +103,10 @@ func (v *Vec2f) Print() {
 	fmt.Println("\tx:", v.x)
 	fmt.Println("\ty:", v.y)
 }
+
+func (v1 Vec2f) Inv() (Vec2f, error) {
+	if v1.AlmostEqualZero() {
+		return v1, errors.New("Almost Equal to Zero")
+	}
+	return NewVec2f(1.0/v1.x, 1.0/v1.y), nil
+}

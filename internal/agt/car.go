@@ -9,6 +9,11 @@ import (
 
 type CarState int
 
+const tick = 1 // vitesse de mouvement, à calé sur le framerate d'ebiten (1/60)
+const s = 1    //Vitesse de l'agent, sera défini ensuite par l'accélération
+
+var goal = graph.NewVec2f(15, 10) // Temporaire
+
 const (
 	Driving CarState = iota
 	Breaking
@@ -45,7 +50,12 @@ func (c *Car) Percept() {
 }
 
 func (c *Car) Deliberate() {
-	log.Println("Car :", c.id, "Is Deliberating")
+	//log.Println("Car :", c.id, "Is Deliberating")
+	if c.speed.EqualZero() {
+		c.ComputeSpeedVec(goal) // juste pour l'exemple
+	} else {
+		c.Move(goal)
+	}
 }
 
 func (c *Car) Act() {
@@ -53,5 +63,24 @@ func (c *Car) Act() {
 }
 
 func (c *Car) String() string {
-	return fmt.Sprintf("Car[%s, state: %s]", c.BaseAgent.String(), c.state)
+	return fmt.Sprintf("Car[%s, state: %s]\r", c.BaseAgent.String(), c.state)
+}
+
+func (c *Car) ComputeSpeedVec(goal graph.Vec2f) {
+	distance_goal := goal.Sub(c.pos)
+	dNorme := distance_goal.GetLength()
+	unitary_vect := distance_goal.Scale(1 / dNorme)
+	c.speed = unitary_vect.Scale(float32(s))
+}
+
+func (c *Car) Move(goal graph.Vec2f) {
+	var epsilon float32 = 1 // à fine tuner
+	distance_goal := goal.Sub(c.pos)
+	dNorme := distance_goal.GetLength()
+
+	if dNorme < epsilon {
+		c.speed = c.speed.Sub(c.speed)
+	} else if dNorme > s*tick { // Pour éviter de "traverser l'objectif"
+		c.pos = c.pos.Add(c.speed.Scale(tick)) // Sinon avance
+	}
 }

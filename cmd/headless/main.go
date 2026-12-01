@@ -5,6 +5,7 @@ import (
 	"project/internal/agt"
 	"project/internal/graph"
 	"project/internal/utils"
+	"time"
 )
 
 func main() {
@@ -17,17 +18,19 @@ func main() {
 	rule1 := graph.NewRule(30, graph.Yield, 3)
 	arc1 := graph.NewArc(100, &rule1, n1, n2)
 
-	pieton1 := agt.NewPedestrian(1, graph.NewVec2f(3, 4), graph.NewVec2f(1, 1), utils.NewFieldOfVision(3, 35), nil)
-	car1 := agt.NewCar(2, graph.NewVec2f(6, 8), graph.NewVec2f(1, 1), utils.NewFieldOfVision(3, 35), nil)
+	//pieton1 := agt.NewPedestrian(1, graph.NewVec2f(3, 4), graph.NewVec2f(1, 1), agt.NewFieldOfVision(3, 35), nil)
+	car1 := agt.NewCar(2, graph.NewVec2f(0, 0), graph.NewVec2f(0, 0), utils.NewFieldOfVision(3, 35), nil)
 
-	agents := []agt.Agent{pieton1, car1}
+	agents := []agt.Agent{car1}
 
-	for _, a := range agents {
-		a.Percept()
-		a.Deliberate()
-		a.Act()
-		fmt.Println(a)
-
+	for range 100 {
+		for _, a := range agents {
+			//a.Percept()
+			a.Deliberate()
+			//a.Act()
+			fmt.Print(a)
+		}
+		time.Sleep(300 * time.Millisecond)
 	}
 
 	n1.AddArc(arc1)

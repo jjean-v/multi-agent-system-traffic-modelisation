@@ -2,9 +2,11 @@ package gui
 
 import (
 	"image/color"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"project/internal/agt"
 	"project/internal/graph"
 )
 
@@ -42,8 +44,15 @@ var (
 	hoveredNodeColor  = color.RGBA{200, 80, 200, 150}  //violet
 )
 
+type carSprite struct {
+	car *agt.Car
+	img *ebiten.Image
+}
+
 type Game struct {
 	graph                 *graph.Graph
+	cars                  []carSprite
+	carImgs               []*ebiten.Image
 	creativeButton        *Button
 	createNodeorArcButton *Button
 	clearGraphButton      *Button
@@ -53,13 +62,19 @@ type Game struct {
 	nodeSelected          *graph.Node
 }
 
-func NewGame(gr *graph.Graph) *Game {
-	g := &Game{graph: gr}
-	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
-	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
+func NewGame(gr *graph.Graph, cars []*agt.Car) *Game {
+	g := &Game{graph: gr, carImgs: loadCarImages()}
+	for _, car := range cars {
+		g.AddCar(car)
+	}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	return g
+}
+
+func (g *Game) AddCar(c *agt.Car) {
+	img := g.carImgs[rand.IntN(len(g.carImgs))] // permet d'avoir une couleur au hasard
+	g.cars = append(g.cars, carSprite{car: c, img: img})
 }
 
 func (g *Game) setCreativeMode() {
@@ -106,6 +121,11 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(backgroundColor)
 	drawArcs(screen, g.graph.GetArcs(), arcColor)
 	drawNodes(screen, g.graph.GetNodes(), nodeColor)
+
+	for _, carSprite := range g.cars {
+		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
+	}
+
 	if g.creativeMode {
 		if g.createArc {
 			mouseX, mouseY := ebiten.CursorPosition()

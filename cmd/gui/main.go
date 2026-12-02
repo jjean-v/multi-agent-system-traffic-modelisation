@@ -6,6 +6,8 @@ import (
 	"project/internal/graph"
 	"project/internal/gui"
 
+	"project/internal/agt"
+
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -69,10 +71,19 @@ func main() {
 	}
 
 	//Gui Interface
-	game := gui.NewGame(&gr)
 
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
+
+	fov := agt.NewFieldOfVision(3, 35)
+	var cars []*agt.Car
+
+	cars = append(cars, agt.NewCar(0, n1.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+	cars = append(cars, agt.NewCar(0, n4.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+	cars = append(cars, agt.NewCar(0, n7.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+	cars = append(cars, agt.NewCar(0, n10.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+
+	game := gui.NewGame(&gr, cars)
 
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)

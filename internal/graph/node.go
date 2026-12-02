@@ -12,8 +12,8 @@ type Node struct {
 	radius uint
 }
 
-func NewNode(id uint, pos Vec2f, r uint) Node {
-	return Node{id: id, pos: pos, radius: r}
+func NewNode(id uint, pos Vec2f, r uint) *Node {
+	return &Node{id: id, pos: pos, radius: r}
 }
 
 func (n *Node) GetId() uint {
@@ -53,6 +53,15 @@ func (n *Node) RemoveArc(a *Arc) {
 	if i != -1 {
 		n.arcs = slices.Delete(n.arcs, i, i+1) // retire de i a i+1
 	}
+}
+
+func (n *Node) IsConnectedTo(otherId uint) bool {
+	for _, arc := range n.arcs {
+		if arc.nextNode.id == otherId {
+			return true
+		}
+	}
+	return false
 }
 
 func (n *Node) Print() {

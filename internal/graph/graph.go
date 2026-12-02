@@ -1,5 +1,7 @@
 package graph
 
+import "log"
+
 type Graph struct {
 	nodes map[uint]*Node
 	arcs  map[uint]*Arc
@@ -23,26 +25,41 @@ func (g *Graph) GetArcByID(id uint) *Arc {
 	return g.arcs[id]
 }
 
-func (g *Graph) createNode(x int, y int, radius uint) *Node {
-	n := NewNode(g.nextNodeID, NewVec2f(float32(x), float32(y)), radius)
-	g.nextNodeID++
-	g.nodes[n.id] = &n
-	return &n
+func (g *Graph) GetNodes() map[uint]*Node {
+	return g.nodes
 }
 
-func (g *Graph) createArc(from *Node, NextNode *Node) *Arc {
+func (g *Graph) GetArcs() map[uint]*Arc {
+	return g.arcs
+}
+
+func (g *Graph) CreateNode(x int, y int, radius uint) *Node {
+	n := NewNode(g.nextNodeID, NewVec2f(float32(x), float32(y)), radius)
+	g.nextNodeID++
+	g.nodes[n.id] = n
+	return n
+}
+
+func (g *Graph) CreateArc(from *Node, NextNode *Node) *Arc {
 	arc := NewArc(g.nextArcID, nil, from, NextNode)
 	g.nextArcID++
-	g.arcs[arc.id] = &arc
-	return &arc
+	g.arcs[arc.id] = arc
+	return arc
 }
 
 func (g *Graph) AddConnection(N1 uint, N2 uint) bool {
 	if g.GetNodeByID(N1) == nil || g.GetNodeByID(N2) == nil {
 		return false
+	} else if N1 == N2 {
+		log.Println("Connexion au même noeud interdite")
+		return false
+	}
+	from := g.GetNodeByID(N1)
+	if from.IsConnectedTo(N2) {
+		log.Println("Arc déjà existant entre ces deux noeuds")
+		return false
 	} else {
-		from := g.GetNodeByID(N1)
-		from.AddArc(g.createArc(from, g.GetNodeByID(N2)))
+		from.AddArc(g.CreateArc(from, g.GetNodeByID(N2)))
 		return true
 	}
 }
@@ -55,4 +72,43 @@ func (g *Graph) DeleteArc(ArcID uint) bool {
 	arc.from.RemoveArc(arc)
 	delete(g.arcs, ArcID)
 	return true
+}
+
+func (g *Graph) DeleteNode(nodeId uint) bool {
+	node := g.GetNodeByID(nodeId)
+	var arcToDelete []uint
+	if node == nil {
+		return false
+	}
+	// Delete arc from the node
+	for _, arc := range node.arcs {
+		arcToDelete = append(arcToDelete, arc.id)
+	}
+	// Delete arc connected to the node
+	for _, node := range g.nodes {
+		for _, arc := range node.arcs {
+			if arc.nextNode.id == nodeId {
+				arcToDelete = append(arcToDelete, arc.id)
+			}
+		}
+	}
+	for _, idArc := range arcToDelete {
+		g.DeleteArc(idArc)
+	}
+	delete(g.nodes, nodeId)
+	return true
+}
+
+func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
+	vecPose := Vec2f{x: x, y: y}
+	var dist float32
+	for _, node := range g.nodes {
+		dist = node.pos.GetDistanceWith(vecPose)
+
+		if dist <= (float32(node.radius + radius)) {
+			return node
+		}
+
+	}
+	return nil
 }

@@ -1,6 +1,7 @@
 package agt
 
 import (
+	"fmt"
 	"project/internal/com"
 	"project/internal/graph"
 )
@@ -13,15 +14,21 @@ func NewFieldOfVision(radius, angle float32) FieldOfVision {
 	return FieldOfVision{radius, angle}
 }
 
-func (fov FieldOfVision) GetRadius() float32 {
+func (fov *FieldOfVision) GetRadius() float32 {
 	return fov.radius
 }
 
-func (fov FieldOfVision) GetAngle() float32 {
+func (fov *FieldOfVision) GetAngle() float32 {
 	return fov.angle
 }
 
-type Agent struct {
+type Agent interface {
+	Percept()
+	Deliberate()
+	Act()
+}
+
+type BaseAgent struct {
 	id int
 
 	pos   graph.Vec2f
@@ -31,7 +38,7 @@ type Agent struct {
 	phone    bool
 	inAHurry bool
 
-	itinary graph.Graph
+	itinary []*graph.Node
 
 	hitbox      int
 	confortZone int
@@ -42,28 +49,32 @@ type Agent struct {
 	inBox chan com.Message
 }
 
-func NewAgent(id int, pos, speed graph.Vec2f, fov FieldOfVision) *Agent {
-	return &Agent{
-		id:            id,
-		pos:           pos,
-		speed:         speed,
-		fieldOfVision: fov,
-		inBox:         make(chan com.Message),
-	}
+// Méthodes communes
+func (b *BaseAgent) GetId() int {
+	return b.id
 }
 
-func (a *Agent) GetId() int {
-	return a.id
+func (b *BaseAgent) GetPos() graph.Vec2f {
+	return b.pos
 }
 
-func (a *Agent) GetPos() graph.Vec2f {
-	return a.pos
+func (b *BaseAgent) GetSpeed() graph.Vec2f {
+	return b.speed
 }
 
-func (a *Agent) GetSpeed() graph.Vec2f {
-	return a.speed
+func (b *BaseAgent) GetFieldOfVision() FieldOfVision {
+	return b.fieldOfVision
 }
 
-func (a *Agent) GetFieldOfVision() FieldOfVision {
-	return a.fieldOfVision
+func (b *BaseAgent) GetItinary() []*graph.Node {
+	return b.itinary
+}
+
+func (b *BaseAgent) SetItinary(travel []*graph.Node) {
+	b.itinary = travel
+}
+
+// Appelé quand on utilies fmt.println(b)
+func (b *BaseAgent) String() string {
+	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %d", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, b.goal)
 }

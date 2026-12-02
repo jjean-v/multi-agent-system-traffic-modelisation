@@ -14,13 +14,13 @@ type Environment struct {
 	agentsGrid  utils.Grid
 	objectsGrid utils.Grid
 
-	agents  []*agt.Agent //des pointeurs car on renvoie toujours des pointeurs pour les fonctions get et tout
+	agents  []agt.Agent //pas un pointeur, car on ne peut pas avoir un pointeur sur une interface
 	objects []*obj.Object
 
 	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []*agt.Agent, objects []*obj.Object, in chan com.Message) (*Environment, error) {
+func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []*obj.Object, in chan com.Message) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -63,9 +63,9 @@ func (e *Environment) updateObjectsGrid() {
 	}
 }
 
-func (e *Environment) GetAgentsAroundMe(agent *agt.Agent) []*agt.Agent {
+func (e *Environment) GetAgentsAroundMe(agent agt.Agent) []agt.Agent {
 
-	var agentsAroundMe []*agt.Agent
+	var agentsAroundMe []agt.Agent
 	cellsAround := e.agentsGrid.GetCellsAroundMe(agent.GetPos())
 	for _, cA := range cellsAround {
 		for _, i := range cA {
@@ -80,7 +80,7 @@ func (e *Environment) GetAgentsAroundMe(agent *agt.Agent) []*agt.Agent {
 
 	return agentsAroundMe
 }
-func (e *Environment) GetObjectsAroundMe(agent *agt.Agent) []*obj.Object {
+func (e *Environment) GetObjectsAroundMe(agent agt.Agent) []*obj.Object {
 	var objectsAroundMe []*obj.Object
 	pos := agent.GetPos()
 
@@ -96,7 +96,7 @@ func (e *Environment) GetObjectsAroundMe(agent *agt.Agent) []*obj.Object {
 }
 
 // dans le rayon et l'angle de vision de l'agent.
-func isInFieldOfVision(agent *agt.Agent, target graph.Vec2f) bool {
+func isInFieldOfVision(agent agt.Agent, target graph.Vec2f) bool {
 	fov := agent.GetFieldOfVision()
 	radius := fov.GetRadius()
 
@@ -107,8 +107,8 @@ func isInFieldOfVision(agent *agt.Agent, target graph.Vec2f) bool {
 	return math.Abs(float64(agent.GetSpeed().GetAngleWith(toTarget))) <= float64(fov.GetAngle())
 }
 
-func (e *Environment) GetAgentsISee(agent *agt.Agent) []*agt.Agent {
-	var agentsISee []*agt.Agent
+func (e *Environment) GetAgentsISee(agent agt.Agent) []agt.Agent {
+	var agentsISee []agt.Agent
 
 	for _, cell := range e.agentsGrid.GetCellsAroundMe(agent.GetPos()) {
 		for _, i := range cell {
@@ -121,7 +121,7 @@ func (e *Environment) GetAgentsISee(agent *agt.Agent) []*agt.Agent {
 	return agentsISee
 }
 
-func (e *Environment) GetObjectsISee(agent *agt.Agent) []*obj.Object {
+func (e *Environment) GetObjectsISee(agent agt.Agent) []*obj.Object {
 	var objectsISee []*obj.Object
 
 	for _, cell := range e.objectsGrid.GetCellsAroundMe(agent.GetPos()) {

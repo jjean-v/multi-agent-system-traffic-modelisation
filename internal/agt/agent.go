@@ -30,13 +30,18 @@ type BaseAgent struct {
 	phone    bool
 	inAHurry bool
 
-	itinary []*graph.Node
+	itinary utils.Stack[graph.Node]
 
 	hitbox      int
 	confortZone int
 
+<<<<<<< HEAD
 	fieldOfVision utils.FieldOfVision
 	goal          int //c'est un point of interest normalement, j'en ai pas besoin pour faire env
+=======
+	fieldOfVision FieldOfVision
+	goal          *graph.Node //c'est un point of interest normalement
+>>>>>>> 8e79131 (dev: ajout d'une structure pile pour l'itinéraire, (plus simple à manipuler))
 
 	inBox chan com.Message
 }
@@ -58,12 +63,12 @@ func (b *BaseAgent) GetFieldOfVision() utils.FieldOfVision {
 	return b.fieldOfVision
 }
 
-func (b *BaseAgent) GetItinary() []*graph.Node {
+func (b *BaseAgent) GetItinary() utils.Stack[graph.Node] {
 	return b.itinary
 }
 
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
-	b.itinary = travel
+	b.itinary.ListToStack(travel)
 }
 
 // Appelé quand on utilies fmt.println(b)

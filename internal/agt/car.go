@@ -52,8 +52,12 @@ func (c *Car) Percept() {
 
 func (c *Car) Deliberate() {
 	//log.Println("Car :", c.id, "Is Deliberating")
-	if c.speed.EqualZero() {
+	if c.goal == nil || c.itinary.IsEmpty() || c.pos.AlmostEqualTo(c.goal.GetPose()) { // L'agent n'a rien à faire ou il est arrivé
+		c.speed = c.speed.Sub(c.speed)
+	}
+	if !c.itinary.IsEmpty() {
 		c.ComputeSpeedVec(goal) // juste pour l'exemple
+
 	} else {
 		c.Move(goal)
 	}
@@ -79,7 +83,7 @@ func (c *Car) Move(goal graph.Vec2f) {
 	distance_goal := goal.Sub(c.pos)
 	dNorme := distance_goal.GetLength()
 
-	if dNorme < epsilon {
+	if dNorme < epsilon { // Il est arrivé à son objectif
 		c.speed = c.speed.Sub(c.speed)
 	} else if dNorme > s*tick { // Pour éviter de "traverser l'objectif"
 		c.pos = c.pos.Add(c.speed.Scale(tick)) // Sinon avance

@@ -20,7 +20,7 @@ type Environment struct {
 	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []*agt.Agent, objects []*obj.Object) (*Environment, error) {
+func NewEnvironment(mapSize graph.Vec2f, agents []*agt.Agent, objects []*obj.Object, in chan com.Message) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -36,7 +36,7 @@ func NewEnvironment(mapSize graph.Vec2f, agents []*agt.Agent, objects []*obj.Obj
 		*objectsGrid,
 		agents,
 		objects,
-		make(chan com.Message),
+		in,
 	}, nil
 }
 

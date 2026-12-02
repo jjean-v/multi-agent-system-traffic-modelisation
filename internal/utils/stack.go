@@ -38,13 +38,13 @@ func (s *Stack[T]) IsEmpty() bool {
 	return len(s.items) == 0
 }
 
-func (s *Stack[T]) ListToStack(list []*T) bool {
+func (s *Stack[T]) ListToStack(list []T) bool {
 	if len(s.items) != 0 {
 		return false
 	}
 
 	for _, val := range list {
-		s.Push(*val)
+		s.Push(val)
 	}
 
 	return true

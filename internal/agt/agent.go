@@ -30,7 +30,7 @@ type BaseAgent struct {
 	phone    bool
 	inAHurry bool
 
-	itinary utils.Stack[graph.Node]
+	itinary utils.Stack[*graph.Node]
 
 	hitbox      int
 	confortZone int
@@ -63,7 +63,7 @@ func (b *BaseAgent) GetFieldOfVision() utils.FieldOfVision {
 	return b.fieldOfVision
 }
 
-func (b *BaseAgent) GetItinary() utils.Stack[graph.Node] {
+func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 

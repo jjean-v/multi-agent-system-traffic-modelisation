@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/utils"
 )
 
 type FieldOfVision struct {
@@ -38,13 +39,13 @@ type BaseAgent struct {
 	phone    bool
 	inAHurry bool
 
-	itinary []*graph.Node
+	itinary utils.Stack[graph.Node]
 
 	hitbox      int
 	confortZone int
 
 	fieldOfVision FieldOfVision
-	goal          int //c'est un point of interest normalement, j'en ai pas besoin pour faire env
+	goal          *graph.Node //c'est un point of interest normalement
 
 	inBox chan com.Message
 }
@@ -66,12 +67,12 @@ func (b *BaseAgent) GetFieldOfVision() FieldOfVision {
 	return b.fieldOfVision
 }
 
-func (b *BaseAgent) GetItinary() []*graph.Node {
+func (b *BaseAgent) GetItinary() utils.Stack[graph.Node] {
 	return b.itinary
 }
 
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
-	b.itinary = travel
+	b.itinary.ListToStack(travel)
 }
 
 // Appelé quand on utilies fmt.println(b)

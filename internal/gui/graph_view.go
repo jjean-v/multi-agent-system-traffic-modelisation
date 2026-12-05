@@ -43,11 +43,7 @@ func drawArc(screen *ebiten.Image, a *graph.Arc, colorArc color.Color) {
 
 func drawNodePreview(screen *ebiten.Image) {
 	mouseX, mouseY := ebiten.CursorPosition()
-	fmouseX, fmouseY := float32(mouseX), float32(mouseY)
-	settingsHovered := fmouseX >= SettingsX && fmouseX <= SettingsX+SettingsW && fmouseY >= SettingsY && fmouseY <= SettingsY+SettingsH
-	if !settingsHovered {
-		vector.FillCircle(screen, fmouseX, fmouseY, Radius, nodePreviewColor, true)
-	}
+	vector.FillCircle(screen, float32(mouseX), float32(mouseY), Radius, nodePreviewColor, true)
 }
 
 func drawNodeSelected(screen *ebiten.Image, node *graph.Node) {
@@ -67,4 +63,13 @@ func drawArcPreview(screen *ebiten.Image, start *graph.Node) {
 
 func hoveredNode(screen *ebiten.Image, pos graph.Vec2f, r float32) {
 	vector.StrokeCircle(screen, pos.GetX(), pos.GetY(), r+1, 3, hoveredNodeColor, true)
+}
+
+func selectedArc(screen *ebiten.Image, arc *graph.Arc, strokeWidth float32, color color.Color) {
+	posArcFrom := arc.GetFrom().GetPose()
+	posArcNext := arc.GetNextNode().GetPose()
+
+	xFrom, yFrom := posArcFrom.GetX(), posArcFrom.GetY()
+	xNext, yNext := posArcNext.GetX(), posArcNext.GetY()
+	vector.StrokeLine(screen, xFrom, yFrom, xNext, yNext, strokeWidth, color, true)
 }

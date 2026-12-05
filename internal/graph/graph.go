@@ -101,6 +101,21 @@ func (g *Graph) DeleteNode(nodeId uint) bool {
 	return true
 }
 
+func (g *Graph) DeleteGraph() bool {
+	nodes := g.GetNodes()
+	nodeDeleted := true
+	if nodes == nil {
+		return false
+	}
+	for _, node := range nodes {
+		nodeDeleted = g.DeleteNode(node.GetId())
+		if !nodeDeleted {
+			return false
+		}
+	}
+	return true
+}
+
 func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
 	vecPose := Vec2f{x: x, y: y}
 	var dist float32

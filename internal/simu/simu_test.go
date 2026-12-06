@@ -166,3 +166,24 @@ func TestRoundaboutHelpers(t *testing.T) {
 		t.Fatalf("expected node shifted by (100, 50), got %v -> %v", beforePos, afterPos)
 	}
 }
+
+func TestSimulationUpdateTicksTrafficLights(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+	n1 := g.CreateNode(0, 0, 10)
+	n2 := g.CreateNode(100, 0, 10)
+	s.AddRoad(n1.GetId(), n2.GetId())
+
+	arcID := n1.GetArcs()[0].GetId()
+	light := s.AddRoadSign(graph.NewVec2f(80, 0), arcID, "RoadSign.TrafficLight")
+	light.SetTrafficLightDurations(2, 1, 2)
+
+	s.Update(2.0)
+	if light.GetState() != obj.SignStateOrange {
+		t.Fatalf("expected orange after Simulation.Update(2.0), got %s", light.GetState())
+	}
+	s.Update(1.0)
+	if light.GetState() != obj.SignStateRed {
+		t.Fatalf("expected red after Simulation.Update(1.0), got %s", light.GetState())
+	}
+}

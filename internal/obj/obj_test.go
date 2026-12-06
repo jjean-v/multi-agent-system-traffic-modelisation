@@ -36,4 +36,7 @@ func TestTagsAndObjects(t *testing.T) {
 	if !rb.GetTags().HasTag("Road") || !rb.GetTags().HasTag("Road.Roundabout") {
 		t.Fatal("roundabout tags wrong")
 	}
+	if !rb.HasNode(1) || rb.HasNode(99) || !rb.IsInNode(2) || rb.IsInNode(3) || !rb.IsOutNode(4) || rb.WayCount() != 2 {
+		t.Fatal("roundabout helpers wrong")
+	}
 }

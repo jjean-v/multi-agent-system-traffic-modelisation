@@ -128,3 +128,41 @@ func TestSimulationLifecycleAndCoherence(t *testing.T) {
 		t.Fatal("connected Road should be cleaned up when Roundabout is removed")
 	}
 }
+
+func TestRoundaboutHelpers(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+
+	schema, err := os.ReadFile("../../assets/roundabout_4way.json")
+	if err != nil {
+		t.Fatalf("failed to read roundabout json: %v", err)
+	}
+
+	rb, err := s.AddRoundabout(schema, graph.NewVec2f(300, 300))
+	if err != nil {
+		t.Fatalf("AddRoundabout failed: %v", err)
+	}
+
+	westIn := g.CreateNode(0, 300, 10)
+	eastOut := g.CreateNode(600, 300, 10)
+
+	inRoad := s.ConnectToRoundabout(westIn.GetId(), rb)
+	if inRoad == nil || !rb.IsInNode(inRoad.GetOutID()) {
+		t.Fatalf("ConnectToRoundabout should connect to a valid roundabout inID, got %v", inRoad)
+	}
+
+	outRoad := s.ConnectFromRoundabout(rb, eastOut.GetId())
+	if outRoad == nil || !rb.IsOutNode(outRoad.GetInID()) {
+		t.Fatalf("ConnectFromRoundabout should connect from a valid roundabout outID, got %v", outRoad)
+	}
+
+	firstNodeID := rb.GetNodeIDs()[0]
+	beforePos := g.GetNodeByID(firstNodeID).GetPose()
+	if !s.MoveRoundabout(rb, graph.NewVec2f(400, 350)) {
+		t.Fatal("MoveRoundabout should succeed")
+	}
+	afterPos := g.GetNodeByID(firstNodeID).GetPose()
+	if afterPos.GetX() != beforePos.GetX()+100 || afterPos.GetY() != beforePos.GetY()+50 {
+		t.Fatalf("expected node shifted by (100, 50), got %v -> %v", beforePos, afterPos)
+	}
+}

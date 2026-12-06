@@ -18,6 +18,9 @@ const (
 	LabelDeleteOn       = "Delete Mode : ON"
 	LabelDeleteOff      = "Delete Mode : OFF"
 	LabelDeleteGraph    = "Delete Graph"
+	LabelConfirmBox     = "Do you want to delete the graph ?"
+	LabelConfirmDelete  = "Confirm"
+	LabelCancelDelete   = "Cancel"
 	ThresholdArc        = 10
 	Radius              = 20
 	SpaceBetweenButtons = 40
@@ -33,6 +36,15 @@ const (
 	SettingsX           = ButtonX - SettingsMargins
 	SettingsY           = ButtonCreativeY - SettingsMargins
 	SettingsW           = ButtonW + 2*SettingsMargins
+	ConfirmBoxW         = 320
+	ConfirmBoxH         = 130
+	ConfirmBoxX         = (ScreenW - ConfirmBoxW) / 2
+	ConfirmBoxY         = (ScreenH - ConfirmBoxH) / 2
+	ButtonConfirmW      = 120
+	ButtonConfirmH      = 30
+	ButtonConfirmY      = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
+	ButtonConfirmYesX   = ConfirmBoxX + 25
+	ButtonConfirmNoX    = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
 )
 
 var (
@@ -45,6 +57,7 @@ var (
 	arcColor          = color.RGBA{255, 100, 100, 255} //rouge
 	arcPreviewColor   = color.RGBA{200, 130, 130, 255} //rouge pale
 	hoveredNodeColor  = color.RGBA{200, 80, 200, 150}  //violet
+	confirmBoxColor   = color.RGBA{55, 55, 55, 255}
 )
 
 type Game struct {
@@ -53,6 +66,9 @@ type Game struct {
 	createNodeorArcButton *Button
 	deleteButton          *Button
 	deleteGraphButton     *Button
+	confirmDeleteButton   *Button
+	cancelDeleteButton    *Button
+	deleteGraph           bool
 	creativeMode          bool
 	createArc             bool
 	deleteMode            bool
@@ -66,7 +82,12 @@ func NewGame(gr *graph.Graph) *Game {
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	g.deleteButton = NewButton(ButtonX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
-	g.deleteGraphButton = NewButton(ButtonX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.graph.DeleteGraph() }, buttonColor, buttonColorHover)
+	g.deleteGraphButton = NewButton(ButtonX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.deleteGraph = true }, buttonColor, buttonColorHover)
+	g.confirmDeleteButton = NewButton(ButtonConfirmYesX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelConfirmDelete, func() {
+		g.graph.DeleteGraph()
+		g.deleteGraph = false
+	}, buttonColor, buttonColorHover)
+	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.deleteGraph = false }, buttonColor, buttonColorHover)
 	return g
 }
 
@@ -120,6 +141,11 @@ func (g *Game) isSettingsHovered() bool {
 }
 
 func (g *Game) Update() error {
+	if g.deleteGraph {
+		g.confirmDeleteButton.Update()
+		g.cancelDeleteButton.Update()
+		return nil
+	}
 	g.creativeButton.Update()
 	if g.creativeMode {
 		g.deleteButton.Update()
@@ -183,6 +209,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.deleteButton.Draw(screen)
 	}
 	drawNodes(screen, g.graph.GetNodes(), nodeColor)
+	if g.creativeMode && g.deleteMode && g.deleteGraph {
+		g.drawDeleteGraphConfirm(screen) //doit le mettre après sinon les nodes sont au dessus
+	}
 	g.creativeButton.Draw(screen)
 }
 

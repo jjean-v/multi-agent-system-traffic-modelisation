@@ -178,3 +178,75 @@ func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *
 	s.objects = append(s.objects, rs)
 	return rs
 }
+
+func (s *Simulation) findClosestNodeID(ids []uint, pos graph.Vec2f) (uint, bool) {
+	var bestID uint
+	var bestDist float32
+	found := false
+
+	for _, id := range ids {
+		n := s.graph.GetNodeByID(id)
+		if n == nil {
+			continue
+		}
+		dist := n.GetPose().GetDistanceWith(pos)
+		if !found || dist < bestDist {
+			bestID = id
+			bestDist = dist
+			found = true
+		}
+	}
+	return bestID, found
+}
+
+func (s *Simulation) FindClosestRoundaboutIn(rb *obj.Roundabout, pos graph.Vec2f) (uint, bool) {
+	if rb == nil {
+		return 0, false
+	}
+	return s.findClosestNodeID(rb.GetInIDs(), pos)
+}
+
+func (s *Simulation) FindClosestRoundaboutOut(rb *obj.Roundabout, pos graph.Vec2f) (uint, bool) {
+	if rb == nil {
+		return 0, false
+	}
+	return s.findClosestNodeID(rb.GetOutIDs(), pos)
+}
+
+func (s *Simulation) ConnectToRoundabout(fromNodeID uint, rb *obj.Roundabout) *obj.Road {
+	fromNode := s.graph.GetNodeByID(fromNodeID)
+	if fromNode == nil || rb == nil {
+		return nil
+	}
+	inID, ok := s.FindClosestRoundaboutIn(rb, fromNode.GetPose())
+	if !ok {
+		return nil
+	}
+	return s.AddRoad(fromNodeID, inID)
+}
+
+func (s *Simulation) ConnectFromRoundabout(rb *obj.Roundabout, toNodeID uint) *obj.Road {
+	toNode := s.graph.GetNodeByID(toNodeID)
+	if toNode == nil || rb == nil {
+		return nil
+	}
+	outID, ok := s.FindClosestRoundaboutOut(rb, toNode.GetPose())
+	if !ok {
+		return nil
+	}
+	return s.AddRoad(outID, toNodeID)
+}
+
+func (s *Simulation) MoveRoundabout(rb *obj.Roundabout, newPos graph.Vec2f) bool {
+	if rb == nil {
+		return false
+	}
+	delta := newPos.Sub(rb.GetPos())
+	for _, nodeID := range rb.GetNodeIDs() {
+		if n := s.graph.GetNodeByID(nodeID); n != nil {
+			n.SetPos(n.GetPose().Add(delta))
+		}
+	}
+	rb.SetPos(newPos)
+	return true
+}

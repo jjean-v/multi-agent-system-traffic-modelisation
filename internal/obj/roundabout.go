@@ -1,6 +1,9 @@
 package obj
 
-import "project/internal/graph"
+import (
+	"project/internal/graph"
+	"slices"
+)
 
 type Roundabout struct {
 	BaseObject
@@ -34,4 +37,20 @@ func (rb *Roundabout) GetNodeIDs() []uint {
 
 func (rb *Roundabout) GetSchema() []byte {
 	return rb.schema
+}
+
+func (rb *Roundabout) HasNode(nodeID uint) bool {
+	return slices.Contains(rb.nodeIDs, nodeID)
+}
+
+func (rb *Roundabout) IsInNode(nodeID uint) bool {
+	return slices.Contains(rb.inIDs, nodeID)
+}
+
+func (rb *Roundabout) IsOutNode(nodeID uint) bool {
+	return slices.Contains(rb.outIDs, nodeID)
+}
+
+func (rb *Roundabout) WayCount() int {
+	return len(rb.inIDs)
 }

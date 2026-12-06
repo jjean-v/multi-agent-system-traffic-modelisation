@@ -4,7 +4,12 @@ import (
 	"encoding/json"
 	"project/internal/graph"
 	"project/internal/obj"
+	"slices"
 )
+
+type Updatable interface {
+	Update(dt float64)
+}
 
 type Simulation struct {
 	graph        graph.Graph
@@ -46,8 +51,95 @@ func (s *Simulation) GetObjectsByTag(tag obj.Tag) []obj.Object {
 	return res
 }
 
-func (s *Simulation) AddObject(o obj.Object) {
+func (s *Simulation) AddObject(o obj.Object) bool {
+	if o == nil || s.GetObjectByID(o.GetId()) != nil {
+		return false
+	}
+	if o.GetId() >= s.nextObjectID {
+		s.nextObjectID = o.GetId() + 1
+	}
 	s.objects = append(s.objects, o)
+	return true
+}
+
+func (s *Simulation) RemoveObject(id int) bool {
+	idx := slices.IndexFunc(s.objects, func(o obj.Object) bool {
+		return o.GetId() == id
+	})
+	if idx == -1 {
+		return false
+	}
+
+	target := s.objects[idx]
+	s.objects = slices.Delete(s.objects, idx, idx+1)
+
+	switch v := target.(type) {
+	case *obj.Road:
+		if n := s.graph.GetNodeByID(v.GetInID()); n != nil {
+			for _, arc := range n.GetArcs() {
+				if arc.GetNextNode().GetId() == v.GetOutID() {
+					s.graph.DeleteArc(arc.GetId())
+					break
+				}
+			}
+		}
+	case *obj.Roundabout:
+		for _, nodeID := range v.GetNodeIDs() {
+			s.graph.DeleteNode(nodeID)
+		}
+	}
+
+	s.CleanupOrphans()
+	return true
+}
+
+// CleanupOrphans removes objects whose underlying graph nodes or arcs no longer exist.
+func (s *Simulation) CleanupOrphans() {
+	kept := make([]obj.Object, 0, len(s.objects))
+	for _, o := range s.objects {
+		if s.isObjectValid(o) {
+			kept = append(kept, o)
+		}
+	}
+	s.objects = kept
+}
+
+func (s *Simulation) isObjectValid(o obj.Object) bool {
+	switch v := o.(type) {
+	case *obj.Road:
+		inNode := s.graph.GetNodeByID(v.GetInID())
+		outNode := s.graph.GetNodeByID(v.GetOutID())
+		return inNode != nil && outNode != nil && inNode.IsConnectedTo(v.GetOutID())
+	case *obj.RoadSign:
+		return s.graph.GetArcByID(v.GetArcID()) != nil
+	case *obj.Roundabout:
+		for _, nodeID := range v.GetNodeIDs() {
+			if s.graph.GetNodeByID(nodeID) != nil {
+				return true
+			}
+		}
+		return len(v.GetNodeIDs()) == 0
+	default:
+		return true
+	}
+}
+
+func (s *Simulation) GetRoadSignsByArc(arcID uint) []*obj.RoadSign {
+	res := make([]*obj.RoadSign, 0)
+	for _, o := range s.objects {
+		if rs, ok := o.(*obj.RoadSign); ok && rs.GetArcID() == arcID {
+			res = append(res, rs)
+		}
+	}
+	return res
+}
+
+func (s *Simulation) Update(dt float64) {
+	for _, o := range s.objects {
+		if u, ok := o.(Updatable); ok {
+			u.Update(dt)
+		}
+	}
 }
 
 func (s *Simulation) AddRoad(inID uint, outID uint) *obj.Road {

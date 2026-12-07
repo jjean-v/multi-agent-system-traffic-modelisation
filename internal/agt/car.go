@@ -51,14 +51,21 @@ func (c *Car) Percept() {
 }
 
 func (c *Car) Deliberate() {
-	//log.Println("Car :", c.id, "Is Deliberating")
 	if c.goal == nil || c.itinary.IsEmpty() || c.pos.AlmostEqualTo(c.goal.GetPose()) { // L'agent n'a rien à faire ou il est arrivé
 		c.speed = c.speed.Sub(c.speed)
-	}
-	if !c.itinary.IsEmpty() {
-		c.ComputeSpeedVec(goal) // juste pour l'exemple
+	} else if c.goal != nil && c.itinary.IsEmpty() { // Il a un objectif mais pas encore l'itinéraire
+		/*
+			// En attente de solution pour récupérer le node de départ
+			path, _, find := graph.FindPath(c.pos, c.goal, prudent)
 
-	} else {
+			if !find {
+				log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
+			}
+		*/
+
+	} else if !c.itinary.IsEmpty() && c.speed.EqualZero() { // L'agent n'est pas encore arrivé à destination et a une vitesse nul
+		c.ComputeSpeedVec(c.itinary.Peek().GetPose())
+	} else if !c.itinary.IsEmpty() {
 		c.Move(goal)
 	}
 }

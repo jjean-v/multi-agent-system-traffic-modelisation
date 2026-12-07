@@ -17,10 +17,13 @@ type Environment struct {
 	agents  []agt.Agent //pas un pointeur, car on ne peut pas avoir un pointeur sur une interface
 	objects []*obj.Object
 
+	pedestrianGraph *graph.Graph
+	carGraph        *graph.Graph
+
 	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []*obj.Object, in chan com.Message) (*Environment, error) {
+func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []*obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -36,6 +39,8 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []*obj.Obje
 		*objectsGrid,
 		agents,
 		objects,
+		pedestrianGraph,
+		carGraph,
 		in,
 	}, nil
 }
@@ -63,15 +68,15 @@ func (e *Environment) updateObjectsGrid() {
 	}
 }
 
-func (e *Environment) GetAgentsAroundMe(agent agt.Agent) []agt.Agent {
+func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt.Agent {
 
 	var agentsAroundMe []agt.Agent
-	cellsAround := e.agentsGrid.GetCellsAroundMe(agent.GetPos())
+	cellsAround := e.agentsGrid.GetCellsAroundMe(agentPos)
 	for _, cA := range cellsAround {
 		for _, i := range cA {
 			a := e.agents[i]
-			if agent.GetPos().GetDistanceSquaredWith(a.GetPos()) <= 15*15 { //15 est à redéfinir car on a pas défini ce champ de detection
-				if agent.GetId() != a.GetId() {
+			if agentPos.GetDistanceSquaredWith(a.GetPos()) <= 15*15 { //15 est à redéfinir car on a pas défini ce champ de detection
+				if agentID != a.GetId() {
 					agentsAroundMe = append(agentsAroundMe, a)
 				}
 			}
@@ -80,14 +85,14 @@ func (e *Environment) GetAgentsAroundMe(agent agt.Agent) []agt.Agent {
 
 	return agentsAroundMe
 }
-func (e *Environment) GetObjectsAroundMe(agent agt.Agent) []*obj.Object {
-	var objectsAroundMe []*obj.Object
-	pos := agent.GetPos()
 
-	for _, cell := range e.objectsGrid.GetCellsAroundMe(pos) {
+func (e *Environment) GetObjectsAroundMe(agentPos graph.Vec2f) []*obj.Object {
+	var objectsAroundMe []*obj.Object
+
+	for _, cell := range e.objectsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {
 			o := e.objects[i]
-			if agent.GetId() != o.GetId() && pos.GetDistanceSquaredWith(o.GetPos()) <= 15*15 { // 15 à redéfinir
+			if agentPos.GetDistanceSquaredWith(o.GetPos()) <= 15*15 { // 15 à redéfinir
 				objectsAroundMe = append(objectsAroundMe, o)
 			}
 		}
@@ -96,24 +101,23 @@ func (e *Environment) GetObjectsAroundMe(agent agt.Agent) []*obj.Object {
 }
 
 // dans le rayon et l'angle de vision de l'agent.
-func isInFieldOfVision(agent agt.Agent, target graph.Vec2f) bool {
-	fov := agent.GetFieldOfVision()
-	radius := fov.GetRadius()
+func isInFieldOfVision(agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision, target graph.Vec2f) bool {
+	radius := fieldOfVision.GetRadius()
 
-	if agent.GetPos().GetDistanceSquaredWith(target) > radius*radius {
+	if agentPos.GetDistanceSquaredWith(target) > radius*radius {
 		return false
 	}
-	toTarget := target.Sub(agent.GetPos()) // vecteur agent -> cible
-	return math.Abs(float64(agent.GetSpeed().GetAngleWith(toTarget))) <= float64(fov.GetAngle())
+	toTarget := target.Sub(agentPos) // vecteur agent -> cible
+	return math.Abs(float64(agentSpeed.GetAngleWith(toTarget))) <= float64(fieldOfVision.GetAngle())
 }
 
-func (e *Environment) GetAgentsISee(agent agt.Agent) []agt.Agent {
+func (e *Environment) GetAgentsISee(agentID int, agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []agt.Agent {
 	var agentsISee []agt.Agent
 
-	for _, cell := range e.agentsGrid.GetCellsAroundMe(agent.GetPos()) {
+	for _, cell := range e.agentsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {
 			a := e.agents[i]
-			if agent.GetId() != a.GetId() && isInFieldOfVision(agent, a.GetPos()) {
+			if agentID != a.GetId() && isInFieldOfVision(agentPos, agentSpeed, fieldOfVision, a.GetPos()) {
 				agentsISee = append(agentsISee, a)
 			}
 		}
@@ -121,16 +125,24 @@ func (e *Environment) GetAgentsISee(agent agt.Agent) []agt.Agent {
 	return agentsISee
 }
 
-func (e *Environment) GetObjectsISee(agent agt.Agent) []*obj.Object {
+func (e *Environment) GetObjectsISee(agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []*obj.Object {
 	var objectsISee []*obj.Object
 
-	for _, cell := range e.objectsGrid.GetCellsAroundMe(agent.GetPos()) {
+	for _, cell := range e.objectsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {
 			o := e.objects[i]
-			if agent.GetId() != o.GetId() && isInFieldOfVision(agent, o.GetPos()) {
+			if isInFieldOfVision(agentPos, agentSpeed, fieldOfVision, o.GetPos()) {
 				objectsISee = append(objectsISee, o)
 			}
 		}
 	}
 	return objectsISee
+}
+
+func (e *Environment) GetClosestPedestrianNode(agentPos graph.Vec2f) *graph.Node {
+	return e.pedestrianGraph.IsThereNode(agentPos.GetX(), agentPos.GetY(), 100000000)
+}
+
+func (e *Environment) GetClosestCarNode(agentPos graph.Vec2f) *graph.Node {
+	return e.carGraph.IsThereNode(agentPos.GetX(), agentPos.GetY(), 100000000)
 }

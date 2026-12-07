@@ -8,9 +8,10 @@ import (
 	"project/internal/agt"
 	"project/internal/graph"
 	"project/internal/obj"
+	"project/internal/utils"
 )
 
-var fov = agt.NewFieldOfVision(20, math.Pi/4)
+var fov = utils.NewFieldOfVision(20, math.Pi/4)
 var right = graph.NewVec2f(1, 0) // l'agent 0 regarde vers la droite
 
 var agents = []agt.Agent{
@@ -27,7 +28,10 @@ var objects = []*obj.Object{
 }
 
 func TestEnv(t *testing.T) {
-	e, err := NewEnvironment(graph.NewVec2f(100, 100), agents, objects, nil)
+	pedGraph := graph.NewGraph()
+	carGraph := graph.NewGraph()
+
+	e, err := NewEnvironment(graph.NewVec2f(100, 100), agents, objects, &pedGraph, &carGraph, nil)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -36,10 +40,10 @@ func TestEnv(t *testing.T) {
 	e.Init()
 
 	me := agents[0]
-	agent_around := e.GetAgentsAroundMe(me)
-	objet_around := e.GetObjectsAroundMe(me)
-	agent_i_see := e.GetAgentsISee(me)
-	object_i_see := e.GetObjectsISee(me)
+	agent_around := e.GetAgentsAroundMe(me.GetId(), me.GetPos())
+	objet_around := e.GetObjectsAroundMe(me.GetPos())
+	agent_i_see := e.GetAgentsISee(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision())
+	object_i_see := e.GetObjectsISee(me.GetPos(), me.GetSpeed(), me.GetFieldOfVision())
 
 	if len(agent_around) != 2 {
 		t.Errorf("Attends 2 agents trouvé, got: %d agents trouvé(s)", len(agent_around))

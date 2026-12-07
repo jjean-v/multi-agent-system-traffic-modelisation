@@ -4,23 +4,8 @@ import (
 	"fmt"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/utils"
 )
-
-type FieldOfVision struct {
-	radius, angle float32
-}
-
-func NewFieldOfVision(radius, angle float32) FieldOfVision {
-	return FieldOfVision{radius, angle}
-}
-
-func (fov *FieldOfVision) GetRadius() float32 {
-	return fov.radius
-}
-
-func (fov *FieldOfVision) GetAngle() float32 {
-	return fov.angle
-}
 
 type Agent interface {
 	Percept()
@@ -29,7 +14,7 @@ type Agent interface {
 	GetId() int
 	GetPos() graph.Vec2f
 	GetSpeed() graph.Vec2f
-	GetFieldOfVision() FieldOfVision
+	GetFieldOfVision() utils.FieldOfVision
 	GetItinary() []*graph.Node
 	SetItinary(travel []*graph.Node)
 	String() string
@@ -50,7 +35,7 @@ type BaseAgent struct {
 	hitbox      int
 	confortZone int
 
-	fieldOfVision FieldOfVision
+	fieldOfVision utils.FieldOfVision
 	goal          int //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
 	inBox chan com.Message
@@ -69,7 +54,7 @@ func (b *BaseAgent) GetSpeed() graph.Vec2f {
 	return b.speed
 }
 
-func (b *BaseAgent) GetFieldOfVision() FieldOfVision {
+func (b *BaseAgent) GetFieldOfVision() utils.FieldOfVision {
 	return b.fieldOfVision
 }
 

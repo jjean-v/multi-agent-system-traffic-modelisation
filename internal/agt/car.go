@@ -5,6 +5,7 @@ import (
 	"log"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/utils"
 )
 
 type CarState int
@@ -36,7 +37,7 @@ type Car struct {
 	state CarState
 }
 
-func NewCar(id int, pos, speed graph.Vec2f, fov FieldOfVision, inbox chan (com.Message)) *Car {
+func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message)) *Car {
 	return &Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: CarInitializing}
 }
 

@@ -23,14 +23,14 @@ func (s *Stack[T]) Pop() (T, bool) {
 	return item, true
 }
 
-func (s *Stack[T]) Peek() (T, bool) {
+func (s *Stack[T]) Peek() T {
 	var zero T
 
 	if len(s.items) == 0 {
-		return zero, false
+		return zero
 	}
 
-	return s.items[len(s.items)-1], true
+	return s.items[len(s.items)-1]
 }
 
 // Vérifier si la pile est vide

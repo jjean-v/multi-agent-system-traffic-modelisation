@@ -2,6 +2,7 @@ package graph
 
 import (
 	"log"
+	"math"
 )
 
 type Graph struct {
@@ -116,25 +117,38 @@ func (g *Graph) DeleteGraph() bool {
 	return true
 }
 
-func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
-	vecPose := Vec2f{x: x, y: y}
-	var dist float32
+func (g *Graph) GetClosestNode(vecPos Vec2f) (*Node, float32) {
+	var nearestNode *Node = nil
+	var smallestDist float32 = float32(math.Inf(1))
+
 	for _, node := range g.nodes {
-		dist = node.pos.GetDistanceWith(vecPose)
+		dist := node.pos.GetDistanceWith(vecPos)
 
-		if dist <= (float32(node.radius + radius)) {
-			return node
+		if dist < smallestDist {
+			nearestNode = node
+			smallestDist = dist
 		}
-
 	}
+
+	return nearestNode, smallestDist
+}
+
+func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
+	vecPos := Vec2f{x: x, y: y}
+
+	closestNode, dist := g.GetClosestNode(vecPos)
+
+	if dist <= float32(radius) {
+		return closestNode
+	}
+
 	return nil
 }
 
-func (g *Graph) IsThereArc(x float32, y float32, threshold float32) *Arc {
-	vecPos := Vec2f{x: x, y: y}
+func (g *Graph) GetClosestArc(vecPos Vec2f) (*Arc, float32) {
 
 	var nearestArc *Arc = nil
-	var smallestDist float32 = threshold
+	var smallestDist float32 = float32(math.Inf(1))
 
 	for _, arc := range g.arcs {
 		fromPos := arc.from.GetPose()
@@ -144,14 +158,23 @@ func (g *Graph) IsThereArc(x float32, y float32, threshold float32) *Arc {
 		projOrth := fromPos.Add(arcVec.Scale(vecPos.Sub(fromPos).Dot(arcVec) / arcVec.GetLengthSquared()))
 		dist := projOrth.GetDistanceWith(vecPos)
 
-		if dist <= threshold {
-
-			if dist < smallestDist {
-				nearestArc = arc
-				smallestDist = dist
-			}
+		if dist < smallestDist {
+			nearestArc = arc
+			smallestDist = dist
 		}
 	}
 
-	return nearestArc
+	return nearestArc, smallestDist
+}
+
+func (g *Graph) IsThereArc(x float32, y float32, threshold float32) *Arc {
+	vecPos := Vec2f{x: x, y: y}
+
+	closestArc, dist := g.GetClosestArc(vecPos)
+
+	if dist <= float32(threshold) {
+		return closestArc
+	}
+
+	return nil
 }

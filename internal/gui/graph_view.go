@@ -73,3 +73,12 @@ func selectedArc(screen *ebiten.Image, arc *graph.Arc, strokeWidth float32, colo
 	xNext, yNext := posArcNext.GetX(), posArcNext.GetY()
 	vector.StrokeLine(screen, xFrom, yFrom, xNext, yNext, strokeWidth, color, true)
 }
+
+func (g *Game) drawDeleteGraphConfirm(screen *ebiten.Image) {
+	vector.FillRect(screen, ConfirmBoxX, ConfirmBoxY, ConfirmBoxW, ConfirmBoxH, confirmBoxColor, false)
+	tx := int(ConfirmBoxX+ConfirmBoxW/2) - len(LabelConfirmBox)*3
+	ty := int(ConfirmBoxY+ConfirmBoxH/4) - 8
+	ebitenutil.DebugPrintAt(screen, LabelConfirmBox, tx, ty)
+	g.cancelDeleteButton.Draw(screen)
+	g.confirmDeleteButton.Draw(screen)
+}

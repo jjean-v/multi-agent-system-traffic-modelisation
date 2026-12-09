@@ -2,9 +2,11 @@ package gui
 
 import (
 	"image/color"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"project/internal/agt"
 	"project/internal/graph"
 )
 
@@ -60,8 +62,15 @@ var (
 	confirmBoxColor   = color.RGBA{55, 55, 55, 255}
 )
 
+type carSprite struct {
+	car *agt.Car
+	img *ebiten.Image
+}
+
 type Game struct {
 	graph                 *graph.Graph
+	cars                  []carSprite
+	carImgs               []*ebiten.Image
 	creativeButton        *Button
 	createNodeorArcButton *Button
 	deleteButton          *Button
@@ -77,8 +86,11 @@ type Game struct {
 	arcSelected           *graph.Arc
 }
 
-func NewGame(gr *graph.Graph) *Game {
-	g := &Game{graph: gr}
+func NewGame(gr *graph.Graph, cars []*agt.Car) *Game {
+	g := &Game{graph: gr, carImgs: loadCarImages()}
+	for _, car := range cars {
+		g.AddCar(car)
+	}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	g.deleteButton = NewButton(ButtonX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
@@ -89,6 +101,11 @@ func NewGame(gr *graph.Graph) *Game {
 	}, buttonColor, buttonColorHover)
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.deleteGraph = false }, buttonColor, buttonColorHover)
 	return g
+}
+
+func (g *Game) AddCar(c *agt.Car) {
+	img := g.carImgs[rand.IntN(len(g.carImgs))] // permet d'avoir une couleur au hasard
+	g.cars = append(g.cars, carSprite{car: c, img: img})
 }
 
 func (g *Game) setCreativeMode() {
@@ -164,6 +181,11 @@ func (g *Game) Update() error {
 func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(backgroundColor)
 	drawArcs(screen, g.graph.GetArcs(), arcColor)
+	drawNodes(screen, g.graph.GetNodes(), nodeColor)
+	for _, carSprite := range g.cars {
+		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
+	}
+
 	if g.creativeMode {
 		if g.deleteMode {
 			mouseX, mouseY := ebiten.CursorPosition()
@@ -208,7 +230,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 		g.deleteButton.Draw(screen)
 	}
-	drawNodes(screen, g.graph.GetNodes(), nodeColor)
 	if g.creativeMode && g.deleteMode && g.deleteGraph {
 		g.drawDeleteGraphConfirm(screen) //doit le mettre après sinon les nodes sont au dessus
 	}

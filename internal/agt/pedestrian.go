@@ -5,6 +5,7 @@ import (
 	"log"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/utils"
 )
 
 type PedestrianState int
@@ -34,7 +35,7 @@ type Pedestrian struct {
 	state PedestrianState
 }
 
-func NewPedestrian(id int, pos, speed graph.Vec2f, fov FieldOfVision, inbox chan (com.Message)) *Pedestrian {
+func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message)) *Pedestrian {
 	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: PedestrianInitializing}
 }
 

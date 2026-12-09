@@ -5,6 +5,8 @@ import (
 	"log"
 	"project/internal/graph"
 	"project/internal/gui"
+	"project/internal/utils"
+	"time"
 
 	"project/internal/agt"
 	"project/internal/utils"
@@ -84,9 +86,30 @@ func main() {
 	cars = append(cars, agt.NewCar(0, n7.GetPose(), graph.NewVec2f(0, 0), fov, nil))
 	cars = append(cars, agt.NewCar(0, n10.GetPose(), graph.NewVec2f(0, 0), fov, nil))
 
+	car1 := agt.NewCar(2, graph.NewVec2f(400, 400), graph.NewVec2f(0, 0), utils.NewFieldOfVision(3, 35), nil)
+
+	cars = append(cars, car1)
+
+	agents := []agt.Agent{car1}
+
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+
+		for range 1000 {
+			for _, a := range agents {
+				//a.Percept()
+				a.Deliberate()
+				//a.Act()
+				fmt.Print(a)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}()
+
 	game := gui.NewGame(&gr, cars)
 
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)
 	}
+
 }

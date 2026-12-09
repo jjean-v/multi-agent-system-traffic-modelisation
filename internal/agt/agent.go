@@ -15,7 +15,7 @@ type Agent interface {
 	GetPos() graph.Vec2f
 	GetSpeed() graph.Vec2f
 	GetFieldOfVision() utils.FieldOfVision
-	GetItinary() []*graph.Node
+	GetItinary() utils.Stack[*graph.Node]
 	SetItinary(travel []*graph.Node)
 	String() string
 }
@@ -35,13 +35,8 @@ type BaseAgent struct {
 	hitbox      int
 	confortZone int
 
-<<<<<<< HEAD
 	fieldOfVision utils.FieldOfVision
-	goal          int //c'est un point of interest normalement, j'en ai pas besoin pour faire env
-=======
-	fieldOfVision FieldOfVision
-	goal          *graph.Node //c'est un point of interest normalement
->>>>>>> 8e79131 (dev: ajout d'une structure pile pour l'itinéraire, (plus simple à manipuler))
+	goal          *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
 	inBox chan com.Message
 }

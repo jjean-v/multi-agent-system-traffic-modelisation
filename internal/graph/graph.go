@@ -1,6 +1,8 @@
 package graph
 
-import "log"
+import (
+	"log"
+)
 
 type Graph struct {
 	nodes map[uint]*Node
@@ -99,6 +101,21 @@ func (g *Graph) DeleteNode(nodeId uint) bool {
 	return true
 }
 
+func (g *Graph) DeleteGraph() bool {
+	nodes := g.GetNodes()
+	nodeDeleted := true
+	if nodes == nil {
+		return false
+	}
+	for _, node := range nodes {
+		nodeDeleted = g.DeleteNode(node.GetId())
+		if !nodeDeleted {
+			return false
+		}
+	}
+	return true
+}
+
 func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
 	vecPose := Vec2f{x: x, y: y}
 	var dist float32
@@ -111,4 +128,30 @@ func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
 
 	}
 	return nil
+}
+
+func (g *Graph) IsThereArc(x float32, y float32, threshold float32) *Arc {
+	vecPos := Vec2f{x: x, y: y}
+
+	var nearestArc *Arc = nil
+	var smallestDist float32 = threshold
+
+	for _, arc := range g.arcs {
+		fromPos := arc.from.GetPose()
+		toPos := arc.nextNode.GetPose()
+		arcVec := toPos.Sub(fromPos)
+
+		projOrth := fromPos.Add(arcVec.Scale(vecPos.Sub(fromPos).Dot(arcVec) / arcVec.GetLengthSquared()))
+		dist := projOrth.GetDistanceWith(vecPos)
+
+		if dist <= threshold {
+
+			if dist < smallestDist {
+				nearestArc = arc
+				smallestDist = dist
+			}
+		}
+	}
+
+	return nearestArc
 }

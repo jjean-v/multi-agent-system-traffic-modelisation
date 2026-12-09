@@ -26,6 +26,13 @@ type Agent interface {
 	Percept()
 	Deliberate()
 	Act()
+	GetId() int
+	GetPos() graph.Vec2f
+	GetSpeed() graph.Vec2f
+	GetFieldOfVision() FieldOfVision
+	GetItinary() []*graph.Node
+	SetItinary(travel []*graph.Node)
+	String() string
 }
 
 type BaseAgent struct {

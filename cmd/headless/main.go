@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"project/internal/agt"
 	"project/internal/graph"
+	"project/internal/utils"
 	"time"
 )
 
@@ -18,7 +19,7 @@ func main() {
 	arc1 := graph.NewArc(100, &rule1, n1, n2)
 
 	//pieton1 := agt.NewPedestrian(1, graph.NewVec2f(3, 4), graph.NewVec2f(1, 1), agt.NewFieldOfVision(3, 35), nil)
-	car1 := agt.NewCar(2, graph.NewVec2f(0, 0), graph.NewVec2f(0, 0), agt.NewFieldOfVision(3, 35), nil)
+	car1 := agt.NewCar(2, graph.NewVec2f(0, 0), graph.NewVec2f(0, 0), utils.NewFieldOfVision(3, 35), nil)
 
 	agents := []agt.Agent{car1}
 

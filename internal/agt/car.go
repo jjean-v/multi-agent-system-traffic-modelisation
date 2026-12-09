@@ -13,7 +13,7 @@ type CarState int
 const tick = 1 // vitesse de mouvement, à calé sur le framerate d'ebiten (1/60)
 const s = 1    //Vitesse de l'agent, sera défini ensuite par l'accélération
 
-var goal = graph.NewVec2f(15, 10) // Temporaire
+var goal = graph.NewVec2f(1000, 650) // Temporaire
 
 const (
 	Driving CarState = iota
@@ -51,17 +51,27 @@ func (c *Car) Percept() {
 }
 
 func (c *Car) Deliberate() {
+
+	if c.speed.EqualZero() {
+		c.ComputeSpeedVec(goal) // juste pour l'exemple
+	} else {
+		c.Move(goal)
+	}
+}
+
+/*
+func (c *Car) Deliberate() {
 	if c.goal == nil || c.itinary.IsEmpty() || c.pos.AlmostEqualTo(c.goal.GetPose()) { // L'agent n'a rien à faire ou il est arrivé
 		c.speed = c.speed.Sub(c.speed)
 	} else if c.goal != nil && c.itinary.IsEmpty() { // Il a un objectif mais pas encore l'itinéraire
-		/*
-			// En attente de solution pour récupérer le node de départ
-			path, _, find := graph.FindPath(c.pos, c.goal, prudent)
 
-			if !find {
-				log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
-			}
-		*/
+			// En attente de solution pour récupérer le node de départ
+			//path, _, find := graph.FindPath(c.pos, c.goal, prudent)
+
+			//if !find {
+			//	log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
+			//}
+
 
 	} else if !c.itinary.IsEmpty() && c.speed.EqualZero() { // L'agent n'est pas encore arrivé à destination et a une vitesse nul
 		c.ComputeSpeedVec(c.itinary.Peek().GetPose())
@@ -69,6 +79,7 @@ func (c *Car) Deliberate() {
 		c.Move(goal)
 	}
 }
+*/
 
 func (c *Car) Act() {
 	log.Println("Car :", c.id, "Is Acting")

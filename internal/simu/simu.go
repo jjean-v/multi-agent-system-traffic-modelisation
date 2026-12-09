@@ -1,1 +1,252 @@
 package simu
+
+import (
+	"encoding/json"
+	"project/internal/graph"
+	"project/internal/obj"
+	"slices"
+)
+
+type Updatable interface {
+	Update(dt float64)
+}
+
+type Simulation struct {
+	graph        graph.Graph
+	objects      []obj.Object
+	nextObjectID int
+}
+
+func NewSimulation() *Simulation {
+	return &Simulation{
+		graph:   graph.NewGraph(),
+		objects: make([]obj.Object, 0),
+	}
+}
+
+func (s *Simulation) GetGraph() *graph.Graph {
+	return &s.graph
+}
+
+func (s *Simulation) GetObjects() []obj.Object {
+	return s.objects
+}
+
+func (s *Simulation) GetObjectByID(id int) obj.Object {
+	for _, o := range s.objects {
+		if o.GetId() == id {
+			return o
+		}
+	}
+	return nil
+}
+
+func (s *Simulation) GetObjectsByTag(tag obj.Tag) []obj.Object {
+	res := make([]obj.Object, 0)
+	for _, o := range s.objects {
+		if o.GetTags().HasTag(tag) {
+			res = append(res, o)
+		}
+	}
+	return res
+}
+
+func (s *Simulation) AddObject(o obj.Object) bool {
+	if o == nil || s.GetObjectByID(o.GetId()) != nil {
+		return false
+	}
+	if o.GetId() >= s.nextObjectID {
+		s.nextObjectID = o.GetId() + 1
+	}
+	s.objects = append(s.objects, o)
+	return true
+}
+
+func (s *Simulation) RemoveObject(id int) bool {
+	idx := slices.IndexFunc(s.objects, func(o obj.Object) bool {
+		return o.GetId() == id
+	})
+	if idx == -1 {
+		return false
+	}
+
+	target := s.objects[idx]
+	s.objects = slices.Delete(s.objects, idx, idx+1)
+
+	switch v := target.(type) {
+	case *obj.Road:
+		if n := s.graph.GetNodeByID(v.GetInID()); n != nil {
+			for _, arc := range n.GetArcs() {
+				if arc.GetNextNode().GetId() == v.GetOutID() {
+					s.graph.DeleteArc(arc.GetId())
+					break
+				}
+			}
+		}
+	case *obj.Roundabout:
+		for _, nodeID := range v.GetNodeIDs() {
+			s.graph.DeleteNode(nodeID)
+		}
+	}
+
+	s.CleanupOrphans()
+	return true
+}
+
+// CleanupOrphans removes objects whose underlying graph nodes or arcs no longer exist.
+func (s *Simulation) CleanupOrphans() {
+	kept := make([]obj.Object, 0, len(s.objects))
+	for _, o := range s.objects {
+		if s.isObjectValid(o) {
+			kept = append(kept, o)
+		}
+	}
+	s.objects = kept
+}
+
+func (s *Simulation) isObjectValid(o obj.Object) bool {
+	switch v := o.(type) {
+	case *obj.Road:
+		inNode := s.graph.GetNodeByID(v.GetInID())
+		outNode := s.graph.GetNodeByID(v.GetOutID())
+		return inNode != nil && outNode != nil && inNode.IsConnectedTo(v.GetOutID())
+	case *obj.RoadSign:
+		return s.graph.GetArcByID(v.GetArcID()) != nil
+	case *obj.Roundabout:
+		for _, nodeID := range v.GetNodeIDs() {
+			if s.graph.GetNodeByID(nodeID) != nil {
+				return true
+			}
+		}
+		return len(v.GetNodeIDs()) == 0
+	default:
+		return true
+	}
+}
+
+func (s *Simulation) GetRoadSignsByArc(arcID uint) []*obj.RoadSign {
+	res := make([]*obj.RoadSign, 0)
+	for _, o := range s.objects {
+		if rs, ok := o.(*obj.RoadSign); ok && rs.GetArcID() == arcID {
+			res = append(res, rs)
+		}
+	}
+	return res
+}
+
+func (s *Simulation) Update(dt float64) {
+	for _, o := range s.objects {
+		if u, ok := o.(Updatable); ok {
+			u.Update(dt)
+		}
+	}
+}
+
+func (s *Simulation) AddRoad(inID uint, outID uint) *obj.Road {
+	if !s.graph.AddConnection(inID, outID) {
+		return nil
+	}
+	n1 := s.graph.GetNodeByID(inID)
+	n2 := s.graph.GetNodeByID(outID)
+	mid := n1.GetPose().Add(n2.GetPose()).Scale(0.5)
+
+	road := obj.NewRoad(s.nextObjectID, mid, inID, outID)
+	s.nextObjectID++
+	s.objects = append(s.objects, road)
+	return road
+}
+
+func (s *Simulation) AddRoundabout(schema []byte, pos graph.Vec2f) (*obj.Roundabout, error) {
+	var data graph.GraphData
+	if err := json.Unmarshal(schema, &data); err != nil {
+		return nil, err
+	}
+
+	inIDs, outIDs, nodeIDs := s.graph.AddSubGraph(data, pos)
+	rb := obj.NewRoundabout(s.nextObjectID, pos, inIDs, outIDs, nodeIDs, schema)
+	s.nextObjectID++
+	s.objects = append(s.objects, rb)
+	return rb, nil
+}
+
+func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *obj.RoadSign {
+	if s.graph.GetArcByID(arcID) == nil {
+		return nil
+	}
+	rs := obj.NewRoadSign(s.nextObjectID, pos, arcID, tags...)
+	s.nextObjectID++
+	s.objects = append(s.objects, rs)
+	return rs
+}
+
+func (s *Simulation) findClosestNodeID(ids []uint, pos graph.Vec2f) (uint, bool) {
+	var bestID uint
+	var bestDist float32
+	found := false
+
+	for _, id := range ids {
+		n := s.graph.GetNodeByID(id)
+		if n == nil {
+			continue
+		}
+		dist := n.GetPose().GetDistanceWith(pos)
+		if !found || dist < bestDist {
+			bestID = id
+			bestDist = dist
+			found = true
+		}
+	}
+	return bestID, found
+}
+
+func (s *Simulation) FindClosestRoundaboutIn(rb *obj.Roundabout, pos graph.Vec2f) (uint, bool) {
+	if rb == nil {
+		return 0, false
+	}
+	return s.findClosestNodeID(rb.GetInIDs(), pos)
+}
+
+func (s *Simulation) FindClosestRoundaboutOut(rb *obj.Roundabout, pos graph.Vec2f) (uint, bool) {
+	if rb == nil {
+		return 0, false
+	}
+	return s.findClosestNodeID(rb.GetOutIDs(), pos)
+}
+
+func (s *Simulation) ConnectToRoundabout(fromNodeID uint, rb *obj.Roundabout) *obj.Road {
+	fromNode := s.graph.GetNodeByID(fromNodeID)
+	if fromNode == nil || rb == nil {
+		return nil
+	}
+	inID, ok := s.FindClosestRoundaboutIn(rb, fromNode.GetPose())
+	if !ok {
+		return nil
+	}
+	return s.AddRoad(fromNodeID, inID)
+}
+
+func (s *Simulation) ConnectFromRoundabout(rb *obj.Roundabout, toNodeID uint) *obj.Road {
+	toNode := s.graph.GetNodeByID(toNodeID)
+	if toNode == nil || rb == nil {
+		return nil
+	}
+	outID, ok := s.FindClosestRoundaboutOut(rb, toNode.GetPose())
+	if !ok {
+		return nil
+	}
+	return s.AddRoad(outID, toNodeID)
+}
+
+func (s *Simulation) MoveRoundabout(rb *obj.Roundabout, newPos graph.Vec2f) bool {
+	if rb == nil {
+		return false
+	}
+	delta := newPos.Sub(rb.GetPos())
+	for _, nodeID := range rb.GetNodeIDs() {
+		if n := s.graph.GetNodeByID(nodeID); n != nil {
+			n.SetPos(n.GetPose().Add(delta))
+		}
+	}
+	rb.SetPos(newPos)
+	return true
+}

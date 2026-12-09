@@ -21,7 +21,7 @@ var msAgents = []agt.Agent{
 	agt.NewPedestrian(3, graph.NewVec2f(90, 90), msRight, msFov, nil), // loin
 }
 
-var msObjects = []*obj.Object{
+var msObjects = []obj.Object{
 	obj.NewObject(100, graph.NewVec2f(52, 50)), // devant, proche
 	obj.NewObject(101, graph.NewVec2f(48, 50)), // derrière, proche
 	obj.NewObject(102, graph.NewVec2f(10, 10)), // loin
@@ -101,9 +101,9 @@ func TestEnvMicroService(t *testing.T) {
 	if resp.Type != com.ObjectsAroundMe {
 		t.Errorf("ObjectsAroundMe: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
 	}
-	objetAround, ok := resp.Data.([]*obj.Object)
+	objetAround, ok := resp.Data.([]obj.Object)
 	if !ok {
-		t.Errorf("ObjectsAroundMe: Data n'est pas un []*obj.Object, got: %T", resp.Data)
+		t.Errorf("ObjectsAroundMe: Data n'est pas un []obj.Object, got: %T", resp.Data)
 	} else if len(objetAround) != 2 {
 		t.Errorf("ObjectsAroundMe: attendu 2 objets, got: %d", len(objetAround))
 	} else {
@@ -118,9 +118,9 @@ func TestEnvMicroService(t *testing.T) {
 	if resp.Type != com.ObjectsInMyFov {
 		t.Errorf("ObjectsInMyFov: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
 	}
-	objectISee, ok := resp.Data.([]*obj.Object)
+	objectISee, ok := resp.Data.([]obj.Object)
 	if !ok {
-		t.Errorf("ObjectsInMyFov: Data n'est pas un []*obj.Object, got: %T", resp.Data)
+		t.Errorf("ObjectsInMyFov: Data n'est pas un []obj.Object, got: %T", resp.Data)
 	} else if len(objectISee) != 1 {
 		t.Errorf("ObjectsInMyFov: attendu 1 objet, got: %d", len(objectISee))
 	} else if objectISee[0].GetId() != 100 {

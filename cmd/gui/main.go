@@ -7,6 +7,7 @@ import (
 	"project/internal/gui"
 
 	"project/internal/agt"
+	"project/internal/utils"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -75,7 +76,7 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	fov := agt.NewFieldOfVision(3, 35)
+	fov := utils.NewFieldOfVision(3, 35)
 	var cars []*agt.Car
 
 	cars = append(cars, agt.NewCar(0, n1.GetPose(), graph.NewVec2f(0, 0), fov, nil))

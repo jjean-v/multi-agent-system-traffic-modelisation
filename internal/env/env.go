@@ -15,7 +15,7 @@ type Environment struct {
 	objectsGrid utils.Grid
 
 	agents  []agt.Agent //pas un pointeur, car on ne peut pas avoir un pointeur sur une interface
-	objects []*obj.Object
+	objects []obj.Object
 
 	pedestrianGraph *graph.Graph
 	carGraph        *graph.Graph
@@ -23,7 +23,7 @@ type Environment struct {
 	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []*obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
+func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -86,8 +86,8 @@ func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt
 	return agentsAroundMe
 }
 
-func (e *Environment) GetObjectsAroundMe(agentPos graph.Vec2f) []*obj.Object {
-	var objectsAroundMe []*obj.Object
+func (e *Environment) GetObjectsAroundMe(agentPos graph.Vec2f) []obj.Object {
+	var objectsAroundMe []obj.Object
 
 	for _, cell := range e.objectsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {
@@ -125,8 +125,8 @@ func (e *Environment) GetAgentsISee(agentID int, agentPos, agentSpeed graph.Vec2
 	return agentsISee
 }
 
-func (e *Environment) GetObjectsISee(agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []*obj.Object {
-	var objectsISee []*obj.Object
+func (e *Environment) GetObjectsISee(agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []obj.Object {
+	var objectsISee []obj.Object
 
 	for _, cell := range e.objectsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {

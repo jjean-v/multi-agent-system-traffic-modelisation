@@ -21,7 +21,7 @@ var agents = []agt.Agent{
 	agt.NewPedestrian(3, graph.NewVec2f(90, 90), right, fov, nil), // loin
 }
 
-var objects = []*obj.Object{
+var objects = []obj.Object{
 	obj.NewObject(100, graph.NewVec2f(52, 50)), // devant, proche
 	obj.NewObject(101, graph.NewVec2f(48, 50)), // derrière, proche
 	obj.NewObject(102, graph.NewVec2f(10, 10)), // loin

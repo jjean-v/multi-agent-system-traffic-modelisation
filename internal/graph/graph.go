@@ -1,6 +1,9 @@
 package graph
 
-import "log"
+import (
+	"log"
+	"math"
+)
 
 type Graph struct {
 	nodes map[uint]*Node
@@ -99,16 +102,79 @@ func (g *Graph) DeleteNode(nodeId uint) bool {
 	return true
 }
 
-func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
-	vecPose := Vec2f{x: x, y: y}
-	var dist float32
-	for _, node := range g.nodes {
-		dist = node.pos.GetDistanceWith(vecPose)
-
-		if dist <= (float32(node.radius + radius)) {
-			return node
-		}
-
+func (g *Graph) DeleteGraph() bool {
+	nodes := g.GetNodes()
+	nodeDeleted := true
+	if nodes == nil {
+		return false
 	}
+	for _, node := range nodes {
+		nodeDeleted = g.DeleteNode(node.GetId())
+		if !nodeDeleted {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *Graph) GetClosestNode(vecPos Vec2f) (*Node, float32) {
+	var nearestNode *Node = nil
+	var smallestDist float32 = float32(math.Inf(1))
+
+	for _, node := range g.nodes {
+		dist := node.pos.GetDistanceWith(vecPos)
+
+		if dist < smallestDist {
+			nearestNode = node
+			smallestDist = dist
+		}
+	}
+
+	return nearestNode, smallestDist
+}
+
+func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
+	vecPos := Vec2f{x: x, y: y}
+
+	closestNode, dist := g.GetClosestNode(vecPos)
+
+	if dist <= float32(radius) {
+		return closestNode
+	}
+
+	return nil
+}
+
+func (g *Graph) GetClosestArc(vecPos Vec2f) (*Arc, float32) {
+
+	var nearestArc *Arc = nil
+	var smallestDist float32 = float32(math.Inf(1))
+
+	for _, arc := range g.arcs {
+		fromPos := arc.from.GetPose()
+		toPos := arc.nextNode.GetPose()
+		arcVec := toPos.Sub(fromPos)
+
+		projOrth := fromPos.Add(arcVec.Scale(vecPos.Sub(fromPos).Dot(arcVec) / arcVec.GetLengthSquared()))
+		dist := projOrth.GetDistanceWith(vecPos)
+
+		if dist < smallestDist {
+			nearestArc = arc
+			smallestDist = dist
+		}
+	}
+
+	return nearestArc, smallestDist
+}
+
+func (g *Graph) IsThereArc(x float32, y float32, threshold float32) *Arc {
+	vecPos := Vec2f{x: x, y: y}
+
+	closestArc, dist := g.GetClosestArc(vecPos)
+
+	if dist <= float32(threshold) {
+		return closestArc
+	}
+
 	return nil
 }

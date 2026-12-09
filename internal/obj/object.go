@@ -22,6 +22,11 @@ func NewBaseObject(id int, pos graph.Vec2f, tags ...Tag) BaseObject {
 	}
 }
 
+func NewObject(id int, pos graph.Vec2f, tags ...Tag) Object {
+	o := NewBaseObject(id, pos, tags...)
+	return &o
+}
+
 func (o *BaseObject) GetId() int {
 	return o.id
 }

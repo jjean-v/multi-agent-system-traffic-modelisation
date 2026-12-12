@@ -80,6 +80,26 @@ func (rs *RoadSign) SetTrafficLightDurations(green, orange, red float64) {
 	}
 }
 
+func (rs *RoadSign) GetElapsed() float64 {
+	return rs.elapsed
+}
+
+func (rs *RoadSign) SetElapsed(elapsed float64) {
+	rs.elapsed = elapsed
+}
+
+func (rs *RoadSign) GetGreenDuration() float64 {
+	return rs.greenDuration
+}
+
+func (rs *RoadSign) GetOrangeDuration() float64 {
+	return rs.orangeDuration
+}
+
+func (rs *RoadSign) GetRedDuration() float64 {
+	return rs.redDuration
+}
+
 func (rs *RoadSign) Update(dt float64) {
 	if dt <= 0 || !rs.GetTags().HasTag("RoadSign.TrafficLight") {
 		return

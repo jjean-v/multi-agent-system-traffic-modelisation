@@ -3,6 +3,7 @@ package graph
 import (
 	"encoding/json"
 	"os"
+	"sort"
 )
 
 type NodeData struct {
@@ -19,6 +20,7 @@ type RuleData struct {
 }
 
 type ArcData struct {
+	ID   *uint     `json:"id,omitempty"`
 	From uint      `json:"from"`
 	To   uint      `json:"to"`
 	Rule *RuleData `json:"rule,omitempty"`
@@ -31,7 +33,7 @@ type GraphData struct {
 	OutIDs []uint     `json:"outIds,omitempty"`
 }
 
-func (g *Graph) ExportGraph() ([]byte, error) {
+func (g *Graph) ToGraphData() GraphData {
 	data := GraphData{
 		Nodes: make([]NodeData, 0, len(g.nodes)),
 		Arcs:  make([]ArcData, 0, len(g.arcs)),
@@ -45,9 +47,14 @@ func (g *Graph) ExportGraph() ([]byte, error) {
 			Radius: n.radius,
 		})
 	}
+	sort.Slice(data.Nodes, func(i, j int) bool {
+		return data.Nodes[i].ID < data.Nodes[j].ID
+	})
 
 	for _, a := range g.arcs {
+		arcID := a.id
 		arcData := ArcData{
+			ID:   &arcID,
 			From: a.from.id,
 			To:   a.nextNode.id,
 		}
@@ -60,16 +67,22 @@ func (g *Graph) ExportGraph() ([]byte, error) {
 		}
 		data.Arcs = append(data.Arcs, arcData)
 	}
+	sort.Slice(data.Arcs, func(i, j int) bool {
+		if data.Arcs[i].ID != nil && data.Arcs[j].ID != nil {
+			return *data.Arcs[i].ID < *data.Arcs[j].ID
+		}
+		return data.Arcs[i].From < data.Arcs[j].From
+	})
 
+	return data
+}
+
+func (g *Graph) ExportGraph() ([]byte, error) {
+	data := g.ToGraphData()
 	return json.MarshalIndent(data, "", "  ")
 }
 
-func ImportGraph(raw []byte) (Graph, error) {
-	var data GraphData
-	if err := json.Unmarshal(raw, &data); err != nil {
-		return NewGraph(), err
-	}
-
+func GraphFromData(data GraphData) Graph {
 	g := NewGraph()
 	for _, n := range data.Nodes {
 		node := NewNode(n.ID, NewVec2f(n.X, n.Y), n.Radius)
@@ -80,7 +93,13 @@ func ImportGraph(raw []byte) (Graph, error) {
 	}
 
 	for _, a := range data.Arcs {
-		if g.AddConnection(a.From, a.To) && a.Rule != nil {
+		added := false
+		if a.ID != nil {
+			added = g.AddConnectionWithID(*a.ID, a.From, a.To)
+		} else {
+			added = g.AddConnection(a.From, a.To)
+		}
+		if added && a.Rule != nil {
 			fromNode := g.GetNodeByID(a.From)
 			lastArc := fromNode.arcs[len(fromNode.arcs)-1]
 			r := NewRule(a.Rule.SpeedLimit, a.Rule.TrafficLaw, a.Rule.Illegalness)
@@ -88,7 +107,15 @@ func ImportGraph(raw []byte) (Graph, error) {
 		}
 	}
 
-	return g, nil
+	return g
+}
+
+func ImportGraph(raw []byte) (Graph, error) {
+	var data GraphData
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return NewGraph(), err
+	}
+	return GraphFromData(data), nil
 }
 
 func LoadGraphData(path string) (GraphData, error) {

@@ -56,6 +56,10 @@ func TestExportImportAndSubGraph(t *testing.T) {
 	if len(g2.nodes) != 2 || len(g2.arcs) != 1 {
 		t.Fatalf("expected 2 nodes and 1 arc, got %d / %d", len(g2.nodes), len(g2.arcs))
 	}
+	origArcID := n1.arcs[0].GetId()
+	if g2.GetArcByID(origArcID) == nil {
+		t.Fatalf("expected arc ID %d to be preserved after ImportGraph", origArcID)
+	}
 
 	tpl := GraphData{
 		Nodes: []NodeData{

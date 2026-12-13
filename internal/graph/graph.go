@@ -67,6 +67,31 @@ func (g *Graph) AddConnection(N1 uint, N2 uint) bool {
 	}
 }
 
+func (g *Graph) AddConnectionWithID(arcID uint, N1 uint, N2 uint) bool {
+	if g.GetNodeByID(N1) == nil || g.GetNodeByID(N2) == nil {
+		return false
+	}
+	if N1 == N2 {
+		log.Println("Connexion au même noeud interdite")
+		return false
+	}
+	if g.GetArcByID(arcID) != nil {
+		return false
+	}
+	from := g.GetNodeByID(N1)
+	if from.IsConnectedTo(N2) {
+		log.Println("Arc déjà existant entre ces deux noeuds")
+		return false
+	}
+	arc := NewArc(arcID, nil, from, g.GetNodeByID(N2))
+	if arcID >= g.nextArcID {
+		g.nextArcID = arcID + 1
+	}
+	g.arcs[arc.id] = arc
+	from.AddArc(arc)
+	return true
+}
+
 func (g *Graph) DeleteArc(ArcID uint) bool {
 	arc := g.GetArcByID(ArcID)
 	if arc == nil {

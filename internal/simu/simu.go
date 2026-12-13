@@ -2,6 +2,9 @@ package simu
 
 import (
 	"encoding/json"
+	"project/internal/agt"
+	"project/internal/com"
+	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/obj"
 	"slices"
@@ -15,6 +18,7 @@ type Simulation struct {
 	graph        graph.Graph
 	objects      []obj.Object
 	nextObjectID int
+	env          *env.Environment
 }
 
 func NewSimulation() *Simulation {
@@ -26,6 +30,33 @@ func NewSimulation() *Simulation {
 
 func (s *Simulation) GetGraph() *graph.Graph {
 	return &s.graph
+}
+
+func (s *Simulation) AttachEnvironment(e *env.Environment) {
+	s.env = e
+	s.SyncEnvironment()
+}
+
+func (s *Simulation) GetEnvironment() *env.Environment {
+	return s.env
+}
+
+func (s *Simulation) SyncEnvironment() {
+	if s.env == nil {
+		return
+	}
+	s.env.SetCarGraph(&s.graph)
+	s.env.SetObjects(s.objects)
+}
+
+func (s *Simulation) CreateEnvironment(mapSize graph.Vec2f, agents []agt.Agent, pedestrianGraph *graph.Graph, in chan com.Message) (*env.Environment, error) {
+	e, err := env.NewEnvironment(mapSize, agents, s.objects, pedestrianGraph, &s.graph, in)
+	if err != nil {
+		return nil, err
+	}
+	e.Init()
+	s.env = e
+	return e, nil
 }
 
 func (s *Simulation) GetObjects() []obj.Object {
@@ -59,6 +90,7 @@ func (s *Simulation) AddObject(o obj.Object) bool {
 		s.nextObjectID = o.GetId() + 1
 	}
 	s.objects = append(s.objects, o)
+	s.SyncEnvironment()
 	return true
 }
 
@@ -102,6 +134,7 @@ func (s *Simulation) CleanupOrphans() {
 		}
 	}
 	s.objects = kept
+	s.SyncEnvironment()
 }
 
 func (s *Simulation) isObjectValid(o obj.Object) bool {
@@ -140,6 +173,9 @@ func (s *Simulation) Update(dt float64) {
 			u.Update(dt)
 		}
 	}
+	if s.env != nil {
+		s.env.UpdateAgentsGrid()
+	}
 }
 
 func (s *Simulation) AddRoad(inID uint, outID uint) *obj.Road {
@@ -153,6 +189,7 @@ func (s *Simulation) AddRoad(inID uint, outID uint) *obj.Road {
 	road := obj.NewRoad(s.nextObjectID, mid, inID, outID)
 	s.nextObjectID++
 	s.objects = append(s.objects, road)
+	s.SyncEnvironment()
 	return road
 }
 
@@ -166,6 +203,7 @@ func (s *Simulation) AddRoundabout(schema []byte, pos graph.Vec2f) (*obj.Roundab
 	rb := obj.NewRoundabout(s.nextObjectID, pos, inIDs, outIDs, nodeIDs, schema)
 	s.nextObjectID++
 	s.objects = append(s.objects, rb)
+	s.SyncEnvironment()
 	return rb, nil
 }
 
@@ -176,6 +214,7 @@ func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *
 	rs := obj.NewRoadSign(s.nextObjectID, pos, arcID, tags...)
 	s.nextObjectID++
 	s.objects = append(s.objects, rs)
+	s.SyncEnvironment()
 	return rs
 }
 
@@ -248,5 +287,6 @@ func (s *Simulation) MoveRoundabout(rb *obj.Roundabout, newPos graph.Vec2f) bool
 		}
 	}
 	rb.SetPos(newPos)
+	s.SyncEnvironment()
 	return true
 }

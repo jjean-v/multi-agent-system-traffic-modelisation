@@ -47,7 +47,7 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Objec
 
 func (e *Environment) Init() {
 	e.UpdateAgentsGrid()
-	e.updateObjectsGrid()
+	e.UpdateObjectsGrid()
 }
 
 // Put all agents in the grid
@@ -59,13 +59,30 @@ func (e *Environment) UpdateAgentsGrid() {
 	}
 }
 
-// Put all agents in the grid
-func (e *Environment) updateObjectsGrid() {
+// Put all objects in the grid
+func (e *Environment) UpdateObjectsGrid() {
 	e.objectsGrid.Clear()
 
 	for i, o := range e.objects {
 		e.objectsGrid.AddTo(o.GetPos(), i)
 	}
+}
+
+func (e *Environment) SetObjects(objects []obj.Object) {
+	e.objects = objects
+	e.UpdateObjectsGrid()
+}
+
+func (e *Environment) GetObjects() []obj.Object {
+	return e.objects
+}
+
+func (e *Environment) SetCarGraph(carGraph *graph.Graph) {
+	e.carGraph = carGraph
+}
+
+func (e *Environment) GetCarGraph() *graph.Graph {
+	return e.carGraph
 }
 
 func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt.Agent {

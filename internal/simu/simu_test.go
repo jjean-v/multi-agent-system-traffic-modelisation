@@ -2,6 +2,7 @@ package simu
 
 import (
 	"os"
+	"path/filepath"
 	"project/internal/graph"
 	"project/internal/obj"
 	"testing"
@@ -185,5 +186,112 @@ func TestSimulationUpdateTicksTrafficLights(t *testing.T) {
 	s.Update(1.0)
 	if light.GetState() != obj.SignStateRed {
 		t.Fatalf("expected red after Simulation.Update(1.0), got %s", light.GetState())
+	}
+}
+
+func TestSimulationSaveAndLoad(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+
+	n1 := g.CreateNode(10, 10, 15)
+	n2 := g.CreateNode(110, 10, 15)
+	road := s.AddRoad(n1.GetId(), n2.GetId())
+	if road == nil {
+		t.Fatal("AddRoad should succeed")
+	}
+
+	arcID := n1.GetArcs()[0].GetId()
+	light := s.AddRoadSign(graph.NewVec2f(90, 10), arcID, "RoadSign.TrafficLight")
+	light.SetTrafficLightDurations(4, 1, 3)
+	s.Update(4.5) // passe a orange avec elapsed = 0.5
+
+	schema, err := os.ReadFile("../../assets/roundabout_4way.json")
+	if err != nil {
+		t.Fatalf("failed to read roundabout json: %v", err)
+	}
+	rb, err := s.AddRoundabout(schema, graph.NewVec2f(300, 300))
+	if err != nil {
+		t.Fatalf("AddRoundabout failed: %v", err)
+	}
+
+	savePath := filepath.Join(t.TempDir(), "simu_save.json")
+	if err := s.SaveToFile(savePath); err != nil {
+		t.Fatalf("SaveToFile failed: %v", err)
+	}
+
+	loaded, err := LoadFromFile(savePath)
+	if err != nil {
+		t.Fatalf("LoadFromFile failed: %v", err)
+	}
+
+	if len(loaded.GetGraph().GetNodes()) != len(s.GetGraph().GetNodes()) {
+		t.Fatalf("expected %d nodes, got %d", len(s.GetGraph().GetNodes()), len(loaded.GetGraph().GetNodes()))
+	}
+	if len(loaded.GetGraph().GetArcs()) != len(s.GetGraph().GetArcs()) {
+		t.Fatalf("expected %d arcs, got %d", len(s.GetGraph().GetArcs()), len(loaded.GetGraph().GetArcs()))
+	}
+	if len(loaded.GetObjects()) != len(s.GetObjects()) {
+		t.Fatalf("expected %d objects, got %d", len(s.GetObjects()), len(loaded.GetObjects()))
+	}
+
+	loadedSignObj := loaded.GetObjectByID(light.GetId())
+	loadedSign, ok := loadedSignObj.(*obj.RoadSign)
+	if !ok || loadedSign == nil {
+		t.Fatalf("expected RoadSign after load, got %T", loadedSignObj)
+	}
+	if loadedSign.GetArcID() != arcID {
+		t.Fatalf("expected RoadSign arcID %d, got %d", arcID, loadedSign.GetArcID())
+	}
+	if loadedSign.GetState() != obj.SignStateOrange {
+		t.Fatalf("expected orange state preserved, got %s", loadedSign.GetState())
+	}
+	if loadedSign.GetOrangeDuration() != 1.0 || loadedSign.GetElapsed() != 0.5 {
+		t.Fatalf("expected orangeDuration=1.0 elapsed=0.5, got %v / %v", loadedSign.GetOrangeDuration(), loadedSign.GetElapsed())
+	}
+
+	loadedRbObj := loaded.GetObjectByID(rb.GetId())
+	loadedRb, ok := loadedRbObj.(*obj.Roundabout)
+	if !ok || loadedRb == nil {
+		t.Fatalf("expected Roundabout after load, got %T", loadedRbObj)
+	}
+	if len(loadedRb.GetInIDs()) != 4 || len(loadedRb.GetOutIDs()) != 4 {
+		t.Fatalf("expected 4 in and 4 out on loaded roundabout, got %d / %d", len(loadedRb.GetInIDs()), len(loadedRb.GetOutIDs()))
+	}
+}
+
+func TestSimulationEnvironmentSync(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+	n1 := g.CreateNode(10, 10, 10)
+	n2 := g.CreateNode(50, 10, 10)
+	road := s.AddRoad(n1.GetId(), n2.GetId())
+
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateEnvironment failed: %v", err)
+	}
+
+	if len(e.GetObjects()) != 1 {
+		t.Fatalf("expected 1 object in env, got %d", len(e.GetObjects()))
+	}
+	if e.GetClosestCarNode(graph.NewVec2f(12, 12)) == nil {
+		t.Fatal("expected GetClosestCarNode to find node in simulation graph")
+	}
+
+	arcID := n1.GetArcs()[0].GetId()
+	sign := s.AddRoadSign(graph.NewVec2f(45, 10), arcID, "RoadSign.Stop")
+	around := e.GetObjectsAroundMe(graph.NewVec2f(45, 10))
+	if len(around) == 0 {
+		t.Fatal("expected env grid to detect newly added RoadSign")
+	}
+
+	if !s.RemoveObject(road.GetId()) {
+		t.Fatal("RemoveObject(road) should succeed")
+	}
+	if len(e.GetObjects()) != 0 {
+		t.Fatalf("expected 0 objects in env after road + orphan sign removal, got %d", len(e.GetObjects()))
+	}
+	if s.GetObjectByID(sign.GetId()) != nil {
+		t.Fatal("orphan sign should be removed from simulation")
 	}
 }

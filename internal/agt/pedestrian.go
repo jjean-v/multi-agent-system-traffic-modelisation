@@ -35,8 +35,8 @@ type Pedestrian struct {
 	state PedestrianState
 }
 
-func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message)) *Pedestrian {
-	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: PedestrianInitializing}
+func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, envc chan (com.EnvRequest)) *Pedestrian {
+	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, envChan: envc}, state: PedestrianInitializing}
 }
 
 func (p *Pedestrian) Percept() {

@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"log"
+	"project/internal/com"
+	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/gui"
 	"project/internal/utils"
@@ -73,29 +75,44 @@ func main() {
 		fmt.Print("->", node.GetId())
 	}
 
-	//Gui Interface
+	// Instancation agents
 
-	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
-	ebiten.SetWindowTitle("IA04 simulation rond point BF")
-
-	fov := utils.NewFieldOfVision(3, 35)
 	var cars []*agt.Car
 
-	cars = append(cars, agt.NewCar(0, n1.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n4.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n7.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n10.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+	in := make(chan com.EnvRequest)
+	fov := utils.NewFieldOfVision(3, 35)
 
-	car1 := agt.NewCar(2, graph.NewVec2f(400, 400), graph.NewVec2f(0, 0), utils.NewFieldOfVision(3, 35), nil)
+	cars = append(cars, agt.NewCar(0, n1.GetPose(), graph.NewVec2f(0, 0), fov, in))
+	//cars = append(cars, agt.NewCar(0, n4.GetPose(), graph.NewVec2f(0, 0), fov, in))
+	cars = append(cars, agt.NewCar(0, n7.GetPose(), graph.NewVec2f(0, 0), fov, in))
+	cars = append(cars, agt.NewCar(0, n10.GetPose(), graph.NewVec2f(0, 0), fov, in))
+
+	car1 := agt.NewCar(2, graph.NewVec2f(400, 400), graph.NewVec2f(0, 0), utils.NewFieldOfVision(3, 35), in)
+	goal := gr.CreateNode(1000, 650, 20)
+	gr.AddConnection(7, 10)
+
+	car1.SetGoal(goal)
 
 	cars = append(cars, car1)
 
 	agents := []agt.Agent{car1}
 
-	go func() {
-		time.Sleep(500 * time.Millisecond)
+	// Instancation Env
 
-		for range 1000 {
+	e, err := env.NewEnvironment(graph.NewVec2f(100, 100), agents, nil, nil, &gr, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	e.Init()
+
+	env.NewEnvMicroService(e, in).Start()
+
+	// Simu
+
+	go func() {
+		time.Sleep(3 * time.Second)
+
+		for range 1500 {
 			for _, a := range agents {
 				//a.Percept()
 				a.Deliberate()
@@ -105,6 +122,11 @@ func main() {
 			time.Sleep(20 * time.Millisecond)
 		}
 	}()
+
+	//Gui Interface
+
+	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
+	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
 	game := gui.NewGame(&gr, cars)
 

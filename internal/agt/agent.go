@@ -38,7 +38,7 @@ type BaseAgent struct {
 	fieldOfVision utils.FieldOfVision
 	goal          *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
-	inBox chan com.Message
+	envChan chan com.EnvRequest
 }
 
 // Méthodes communes
@@ -62,11 +62,23 @@ func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 
+func (b *BaseAgent) getGoal() *graph.Node {
+	return b.goal
+}
+
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary.ListToStack(travel)
 }
 
+func (b *BaseAgent) SetGoal(goal *graph.Node) {
+	b.goal = goal
+}
+
 // Appelé quand on utilies fmt.println(b)
 func (b *BaseAgent) String() string {
-	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %d", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, b.goal)
+	if b.goal == nil {
+		return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: aucun", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry)
+	} else {
+		return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %d", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, b.goal.GetId())
+	}
 }

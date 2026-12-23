@@ -14,8 +14,9 @@ type Agent interface {
 	GetId() int
 	GetPos() graph.Vec2f
 	GetSpeed() graph.Vec2f
+	GetHitbox() int
 	GetFieldOfVision() utils.FieldOfVision
-	GetItinary() []*graph.Node
+	GetItinary() utils.Stack[*graph.Node]
 	SetItinary(travel []*graph.Node)
 	String() string
 }
@@ -23,20 +24,22 @@ type Agent interface {
 type BaseAgent struct {
 	id int
 
-	pos   graph.Vec2f
-	speed graph.Vec2f
-	acc   graph.Vec2f
+	pos      graph.Vec2f
+	speed    graph.Vec2f
+	maxSpeed float32
+	acc      graph.Vec2f
+	maxForce float32
 
 	phone    bool
 	inAHurry bool
 
-	itinary []*graph.Node
+	itinary utils.Stack[*graph.Node]
 
 	hitbox      int
 	confortZone int
 
 	fieldOfVision utils.FieldOfVision
-	goal          int //c'est un point of interest normalement, j'en ai pas besoin pour faire env
+	goal          *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
 	inBox chan com.Message
 }
@@ -54,19 +57,28 @@ func (b *BaseAgent) GetSpeed() graph.Vec2f {
 	return b.speed
 }
 
+func (b *BaseAgent) GetHitbox() int {
+	return b.hitbox
+}
+
 func (b *BaseAgent) GetFieldOfVision() utils.FieldOfVision {
 	return b.fieldOfVision
 }
 
-func (b *BaseAgent) GetItinary() []*graph.Node {
+func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
-	b.itinary = travel
+	b.itinary.ListToStack(travel)
 }
 
 // Appelé quand on utilies fmt.println(b)
 func (b *BaseAgent) String() string {
-	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %d", b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, b.goal)
+	goal := "none"
+	if b.goal != nil {
+		goal = fmt.Sprint(b.goal.GetId())
+	}
+	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %s",
+		b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, goal)
 }

@@ -1,16 +1,16 @@
 package com
 
-type messageType int
-type requestType int
-type responseType int
+type MessageType int
+type RequestType int
+type ResponseType int
 
 const (
-	Mess1 messageType = iota
+	Mess1 MessageType = iota
 	Mess2
 )
 
 const (
-	GET_AgentsAroundMe requestType = iota
+	GET_AgentsAroundMe RequestType = iota
 	GET_AgentsInMyFov
 	GET_ObjectsAroundMe
 	GET_ObjectsInMyFov
@@ -19,7 +19,7 @@ const (
 )
 
 const (
-	AgentsAroundMe responseType = iota
+	AgentsAroundMe ResponseType = iota
 	AgentsInMyFov
 	ObjectsAroundMe
 	ObjectsInMyFov
@@ -30,26 +30,26 @@ const (
 )
 
 type Message struct {
-	Type messageType
+	Type MessageType
 	Txt  string
 }
 
 type EnvResponse struct {
-	Type responseType
+	Type ResponseType
 	Data any
 }
 
-func NewEnvResponse(Type responseType, Data any) *EnvResponse {
+func NewEnvResponse(Type ResponseType, Data any) *EnvResponse {
 	return &EnvResponse{Type, Data}
 }
 
 type EnvRequest struct {
 	ID      int
-	Type    requestType
+	Type    RequestType
 	Out     chan<- EnvResponse
 	Summary any
 }
 
-func NewEnvRequest(ID int, Type requestType, Out chan<- EnvResponse, Summary any) *EnvRequest {
+func NewEnvRequest(ID int, Type RequestType, Out chan<- EnvResponse, Summary any) *EnvRequest {
 	return &EnvRequest{ID, Type, Out, Summary}
 }

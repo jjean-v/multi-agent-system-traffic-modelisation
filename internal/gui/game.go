@@ -67,10 +67,17 @@ type carSprite struct {
 	img *ebiten.Image
 }
 
+type pedestrianSprite struct {
+	pedestrian *agt.Pedestrian
+	img        *ebiten.Image
+}
+
 type Game struct {
 	graph                 *graph.Graph
 	cars                  []carSprite
 	carImgs               []*ebiten.Image
+	pedestrians           []pedestrianSprite
+	pedestrianImgs        []*ebiten.Image
 	creativeButton        *Button
 	createNodeorArcButton *Button
 	deleteButton          *Button
@@ -86,10 +93,13 @@ type Game struct {
 	arcSelected           *graph.Arc
 }
 
-func NewGame(gr *graph.Graph, cars []*agt.Car) *Game {
-	g := &Game{graph: gr, carImgs: loadCarImages()}
+func NewGame(gr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
+	g := &Game{graph: gr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	for _, car := range cars {
 		g.AddCar(car)
+	}
+	for _, pedestrian := range pedestrians {
+		g.AddPedestrian(pedestrian)
 	}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
@@ -106,6 +116,11 @@ func NewGame(gr *graph.Graph, cars []*agt.Car) *Game {
 func (g *Game) AddCar(c *agt.Car) {
 	img := g.carImgs[rand.IntN(len(g.carImgs))] // permet d'avoir une couleur au hasard
 	g.cars = append(g.cars, carSprite{car: c, img: img})
+}
+
+func (g *Game) AddPedestrian(p *agt.Pedestrian) {
+	img := g.pedestrianImgs[rand.IntN(len(g.pedestrianImgs))]
+	g.pedestrians = append(g.pedestrians, pedestrianSprite{pedestrian: p, img: img})
 }
 
 func (g *Game) setCreativeMode() {
@@ -184,6 +199,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	drawNodes(screen, g.graph.GetNodes(), nodeColor)
 	for _, carSprite := range g.cars {
 		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
+	}
+	for _, pedestrianSprite := range g.pedestrians {
+		drawPedestrian(screen, pedestrianSprite.img, pedestrianSprite.pedestrian.GetPos(), pedestrianSprite.pedestrian.GetSpeed())
 	}
 
 	if g.creativeMode {

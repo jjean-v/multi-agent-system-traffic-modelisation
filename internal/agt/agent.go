@@ -106,10 +106,10 @@ func (b *BaseAgent) getMySummary() com.BaseAgentSummary {
 }
 
 func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
-	c := make(chan com.EnvResponse)
-	com.NewEnvRequest(1, requestType, c, b.getMySummary())
-
-	return <-c
+	out := make(chan com.EnvResponse)
+	request := com.NewEnvRequest(1, requestType, out, b.getMySummary())
+	b.envChan <- *request
+	return <-out
 }
 
 func (b *BaseAgent) updateAgentsAroundMeMemory() {

@@ -37,7 +37,7 @@ type Car struct {
 	state CarState
 }
 
-func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message)) *Car {
+func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan com.Order) *Car { // j'espere que ça va pas te gener jean
 	return &Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: CarInitializing}
 }
 

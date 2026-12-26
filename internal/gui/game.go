@@ -11,55 +11,62 @@ import (
 )
 
 const (
-	ScreenW             = 1280
-	ScreenH             = 720
-	LabelCreativeOn     = "Creative Mode : ON"
-	LabelCreativeOff    = "Creative Mode : OFF"
-	LabelCreateNode     = "Create Node Mode"
-	LabelCreateArc      = "Create Arc Mode"
-	LabelDeleteOn       = "Delete Mode : ON"
-	LabelDeleteOff      = "Delete Mode : OFF"
-	LabelDeleteGraph    = "Delete Graph"
-	LabelConfirmBox     = "Do you want to delete the graph ?"
-	LabelConfirmDelete  = "Confirm"
-	LabelCancelDelete   = "Cancel"
-	ThresholdArc        = 10
-	Radius              = 20
-	SpaceBetweenButtons = 40
-	ButtonX             = 10
-	ButtonCreativeY     = 10
-	ButtonDeleteY       = ButtonCreativeY + SpaceBetweenButtons
-	ButtonCreateY       = ButtonDeleteY + SpaceBetweenButtons
-	ButtonDeleteGraphY  = ButtonCreateY
-	ButtonW             = 200
-	ButtonH             = 30
-	NbSettingsButton    = 3
-	SettingsMargins     = 5
-	SettingsX           = ButtonX - SettingsMargins
-	SettingsY           = ButtonCreativeY - SettingsMargins
-	SettingsW           = ButtonW + 2*SettingsMargins
-	ConfirmBoxW         = 320
-	ConfirmBoxH         = 130
-	ConfirmBoxX         = (ScreenW - ConfirmBoxW) / 2
-	ConfirmBoxY         = (ScreenH - ConfirmBoxH) / 2
-	ButtonConfirmW      = 120
-	ButtonConfirmH      = 30
-	ButtonConfirmY      = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
-	ButtonConfirmYesX   = ConfirmBoxX + 25
-	ButtonConfirmNoX    = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
+	ScreenW              = 1280
+	ScreenH              = 720
+	LabelCreativeOn      = "Creative Mode : ON"
+	LabelCreativeOff     = "Creative Mode : OFF"
+	LabelCreateNode      = "Create Node Mode"
+	LabelCreateArc       = "Create Arc Mode"
+	LabelDeleteOn        = "Delete Mode : ON"
+	LabelDeleteOff       = "Delete Mode : OFF"
+	LabelDeleteGraph     = "Delete Graph"
+	LabelConfirmBox      = "Do you want to delete the graph ?"
+	LabelConfirmDelete   = "Confirm"
+	LabelCancelDelete    = "Cancel"
+	LabelCarGraph        = "Car Graph Mode"
+	LabelPedestrianGraph = "Pedestrian Graph Mode"
+	ThresholdArc         = 10
+	Radius               = 20
+	SpaceBetweenButtons  = 40
+	ButtonX              = 10
+	ButtonGraphModeX     = 250
+	ButtonGraphModeY     = ButtonCreativeY
+	ButtonCreativeY      = 10
+	ButtonDeleteY        = ButtonCreativeY + SpaceBetweenButtons
+	ButtonCreateY        = ButtonDeleteY + SpaceBetweenButtons
+	ButtonDeleteGraphY   = ButtonCreateY
+	ButtonW              = 200
+	ButtonH              = 30
+	NbSettingsButton     = 3
+	SettingsMargins      = 5
+	SettingsX            = ButtonX - SettingsMargins
+	SettingsY            = ButtonCreativeY - SettingsMargins
+	SettingsW            = ButtonW + 2*SettingsMargins
+	ConfirmBoxW          = 320
+	ConfirmBoxH          = 130
+	ConfirmBoxX          = (ScreenW - ConfirmBoxW) / 2
+	ConfirmBoxY          = (ScreenH - ConfirmBoxH) / 2
+	ButtonConfirmW       = 120
+	ButtonConfirmH       = 30
+	ButtonConfirmY       = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
+	ButtonConfirmYesX    = ConfirmBoxX + 25
+	ButtonConfirmNoX     = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
 )
 
 var (
-	buttonColor       = color.RGBA{70, 70, 70, 255}    //gris foncé
-	buttonColorHover  = color.RGBA{100, 100, 100, 255} //gris clair
-	backgroundColor   = color.RGBA{40, 40, 40, 255}    //gris anthracite
-	nodeColor         = color.RGBA{70, 130, 220, 255}  //bleu
-	nodePreviewColor  = color.RGBA{90, 150, 250, 75}   //bleu clair transparent
-	nodeSelectedColor = color.RGBA{120, 170, 255, 150} //bleu clair
-	arcColor          = color.RGBA{255, 100, 100, 255} //rouge
-	arcPreviewColor   = color.RGBA{200, 130, 130, 255} //rouge pale
-	hoveredNodeColor  = color.RGBA{200, 80, 200, 150}  //violet
-	confirmBoxColor   = color.RGBA{55, 55, 55, 255}
+	buttonColor                = color.RGBA{70, 70, 70, 255}    //gris foncé
+	buttonColorHover           = color.RGBA{100, 100, 100, 255} //gris clair
+	backgroundColor            = color.RGBA{40, 40, 40, 255}    //gris anthracite
+	carNodeColor               = color.RGBA{70, 130, 220, 255}  //bleu
+	pedestrianNodeColor        = color.RGBA{150, 100, 150, 255}
+	carNodePreviewColor        = color.RGBA{90, 150, 250, 75}   //bleu clair transparent
+	pedestrianNodePreviewColor = color.RGBA{170, 120, 170, 75}  //bleu clair transparent
+	nodeSelectedColor          = color.RGBA{120, 170, 255, 150} //bleu clair
+	carArcColor                = color.RGBA{255, 100, 100, 255} //rouge
+	pedestrianArcColor         = color.RGBA{150, 150, 100, 255}
+	arcPreviewColor            = color.RGBA{200, 130, 130, 255} //rouge pale
+	hoveredNodeColor           = color.RGBA{200, 80, 200, 150}  //violet
+	confirmBoxColor            = color.RGBA{55, 55, 55, 255}
 )
 
 type carSprite struct {
@@ -73,7 +80,8 @@ type pedestrianSprite struct {
 }
 
 type Game struct {
-	graph                 *graph.Graph
+	carGraph              *graph.Graph
+	pedestrianGraph       *graph.Graph
 	cars                  []carSprite
 	carImgs               []*ebiten.Image
 	pedestrians           []pedestrianSprite
@@ -84,17 +92,19 @@ type Game struct {
 	deleteGraphButton     *Button
 	confirmDeleteButton   *Button
 	cancelDeleteButton    *Button
+	graphModeButton       *Button
 	deleteGraph           bool
 	creativeMode          bool
 	createArc             bool
 	deleteMode            bool
+	carGraphMode          bool
 	nodeStart             *graph.Node
 	nodeSelected          *graph.Node
 	arcSelected           *graph.Arc
 }
 
-func NewGame(gr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
-	g := &Game{graph: gr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
+func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
+	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	for _, car := range cars {
 		g.AddCar(car)
 	}
@@ -105,11 +115,9 @@ func NewGame(gr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *G
 	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	g.deleteButton = NewButton(ButtonX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
 	g.deleteGraphButton = NewButton(ButtonX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.deleteGraph = true }, buttonColor, buttonColorHover)
-	g.confirmDeleteButton = NewButton(ButtonConfirmYesX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelConfirmDelete, func() {
-		g.graph.DeleteGraph()
-		g.deleteGraph = false
-	}, buttonColor, buttonColorHover)
+	g.confirmDeleteButton = NewButton(ButtonConfirmYesX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelConfirmDelete, func() { g.deleteGraphFunc() }, buttonColor, buttonColorHover)
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.deleteGraph = false }, buttonColor, buttonColorHover)
+	g.graphModeButton = NewButton(ButtonGraphModeX, ButtonGraphModeY, ButtonW, ButtonH, LabelCarGraph, func() { g.setGraphMode() }, buttonColor, buttonColorHover)
 	return g
 }
 
@@ -128,6 +136,7 @@ func (g *Game) setCreativeMode() {
 	g.nodeStart = nil
 	g.arcSelected = nil
 	g.creativeMode = !g.creativeMode
+	g.carGraphMode = true
 	if g.creativeMode {
 		g.creativeButton.SetLabel(LabelCreativeOn)
 	} else {
@@ -150,6 +159,7 @@ func (g *Game) setCreateMode() {
 func (g *Game) setDeleteMode() {
 	g.nodeSelected = nil
 	g.arcSelected = nil
+	g.nodeStart = nil
 	g.deleteMode = !g.deleteMode
 	if g.deleteMode {
 		g.deleteButton.SetLabel(LabelDeleteOn)
@@ -158,8 +168,38 @@ func (g *Game) setDeleteMode() {
 	}
 }
 
+func (g *Game) setGraphMode() {
+	g.nodeSelected = nil
+	g.nodeStart = nil
+	g.arcSelected = nil
+	g.carGraphMode = !g.carGraphMode
+	if g.carGraphMode {
+		g.graphModeButton.SetLabel(LabelCarGraph)
+	} else {
+		g.graphModeButton.SetLabel(LabelPedestrianGraph)
+	}
+}
+
+func (g *Game) deleteGraphFunc() {
+	if g.carGraphMode {
+		g.carGraph.DeleteGraph()
+	} else {
+		g.pedestrianGraph.DeleteGraph()
+	}
+	g.deleteGraph = false
+}
+
 func settingsHeight(nbButtons int) int {
 	return (nbButtons-1)*SpaceBetweenButtons + ButtonH + 2*SettingsMargins
+}
+
+func (g *Game) isGraphModeButtonHovered() bool {
+	if !g.creativeMode {
+		return false
+	}
+	mouseX, mouseY := ebiten.CursorPosition()
+	graphModeHovered := mouseX >= ButtonGraphModeX && mouseX <= ButtonGraphModeX+ButtonW && mouseY >= ButtonGraphModeY && mouseY <= ButtonGraphModeY+ButtonH
+	return graphModeHovered
 }
 
 func (g *Game) isSettingsHovered() bool {
@@ -172,6 +212,14 @@ func (g *Game) isSettingsHovered() bool {
 	return settingsHovered
 }
 
+func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
+	node := g.carGraph.IsThereNode(x, y, 0)
+	if node != nil {
+		return node
+	}
+	return g.pedestrianGraph.IsThereNode(x, y, 0)
+}
+
 func (g *Game) Update() error {
 	if g.deleteGraph {
 		g.confirmDeleteButton.Update()
@@ -180,6 +228,7 @@ func (g *Game) Update() error {
 	}
 	g.creativeButton.Update()
 	if g.creativeMode {
+		g.graphModeButton.Update()
 		g.deleteButton.Update()
 		if g.deleteMode {
 			g.deleteGraphButton.Update()
@@ -187,7 +236,7 @@ func (g *Game) Update() error {
 			g.createNodeorArcButton.Update()
 		}
 	}
-	if !g.isSettingsHovered() {
+	if !g.isSettingsHovered() && !g.isGraphModeButtonHovered() {
 		g.HandleEditInput()
 	}
 	return nil
@@ -195,8 +244,10 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(backgroundColor)
-	drawArcs(screen, g.graph.GetArcs(), arcColor)
-	drawNodes(screen, g.graph.GetNodes(), nodeColor)
+	drawArcs(screen, g.carGraph.GetArcs(), carArcColor)
+	drawArcs(screen, g.pedestrianGraph.GetArcs(), pedestrianArcColor)
+	drawNodes(screen, g.pedestrianGraph.GetNodes(), pedestrianNodeColor)
+	drawNodes(screen, g.carGraph.GetNodes(), carNodeColor)
 	for _, carSprite := range g.cars {
 		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
 	}
@@ -205,10 +256,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	}
 
 	if g.creativeMode {
+		g.graphModeButton.Draw(screen)
 		if g.deleteMode {
 			mouseX, mouseY := ebiten.CursorPosition()
-			node := g.graph.IsThereNode(float32(mouseX), float32(mouseY), 0)
-			arc := g.graph.IsThereArc(float32(mouseX), float32(mouseY), ThresholdArc)
+			var node *graph.Node
+			var arc *graph.Arc
+			if g.carGraphMode {
+				node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+				arc = g.carGraph.IsThereArc(float32(mouseX), float32(mouseY), ThresholdArc)
+			} else {
+				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+				arc = g.pedestrianGraph.IsThereArc(float32(mouseX), float32(mouseY), ThresholdArc)
+			}
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
 			} else if arc != nil {
@@ -216,7 +275,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		} else if g.createArc {
 			mouseX, mouseY := ebiten.CursorPosition()
-			node := g.graph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			var node *graph.Node
+			if g.carGraphMode {
+				node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			} else {
+				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			}
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
 			}
@@ -225,11 +289,17 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		} else {
 			mouseX, mouseY := ebiten.CursorPosition()
-			node := g.graph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			var node *graph.Node
+			if g.carGraphMode {
+				node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			} else {
+				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			}
+
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
-			} else if !g.isSettingsHovered() {
-				drawNodePreview(screen)
+			} else if !g.isSettingsHovered() && !g.isGraphModeButtonHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
+				drawNodePreview(screen, g.carGraphMode)
 			}
 		}
 
@@ -249,7 +319,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.deleteButton.Draw(screen)
 	}
 	if g.creativeMode && g.deleteMode && g.deleteGraph {
-		g.drawDeleteGraphConfirm(screen) //doit le mettre après sinon les nodes sont au dessus
+		g.drawDeleteGraphConfirm(screen)
 	}
 	g.creativeButton.Draw(screen)
 }

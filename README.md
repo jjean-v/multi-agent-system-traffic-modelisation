@@ -249,12 +249,12 @@ On ne merge pas directement une MR sans avoir effectué la relecture.
 Pour résumer, voici le cheminement qu'on essaie de suivre pour chaque nouvelle tâche :
 
 1. **Créer une issue** : décrire le problème, le contexte et le résultat attendu.
-3. **Discuter de la solution** : utiliser les commentaires pour proposer des pistes concrètes et se mettre d'accord.
-4. **S'assigner l'issue** : la personne qui prend en charge la tâche devient assignee.
-5. **Créer une branche feature** : partir de `main` avec le numéro de l'issue dans le nom de la branche.
-6. **Implémenter la solution** : faire des commits qui référencent l'issue.
-7. **Ouvrir une MR** : ajouter `close #numeroDuTicket` dans sa description.
-8. **Faire relire le code** : renseigner au moins un reviewer et un assignee.
-9. **Merger dans main** : une fois la relecture effectuée et les éventuelles remarques traitées.
+2. **Discuter de la solution** : utiliser les commentaires pour proposer des pistes concrètes et se mettre d'accord.
+3. **S'assigner l'issue** : la personne qui prend en charge la tâche devient assignee.
+4. **Créer une branche feature** : partir de `main` avec le numéro de l'issue dans le nom de la branche.
+5. **Implémenter la solution** : faire des commits qui référencent l'issue.
+6. **Ouvrir une MR** : ajouter `close #numeroDuTicket` dans sa description.
+7. **Faire relire le code** : renseigner au moins un reviewer et un assignee.
+8. **Merger dans main** : une fois la relecture effectuée et les éventuelles remarques traitées.
 
 **En résumé : on réfléchit dans les issues, on implémente dans les branches et on valide dans les MR.**

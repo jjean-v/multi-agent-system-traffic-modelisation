@@ -54,7 +54,7 @@ type BaseAgent struct {
 
 	memory Memory
 
-	inBox   chan com.Message
+	inBox   <-chan com.Order
 	envChan chan com.EnvRequest
 }
 

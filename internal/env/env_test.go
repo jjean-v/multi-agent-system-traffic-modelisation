@@ -31,7 +31,7 @@ func TestEnv(t *testing.T) {
 	pedGraph := graph.NewGraph()
 	carGraph := graph.NewGraph()
 
-	e, err := NewEnvironment(graph.NewVec2f(100, 100), agents, objects, &pedGraph, &carGraph, nil)
+	e, err := NewEnvironment(graph.NewVec2f(100, 100), agents, objects, &pedGraph, &carGraph)
 	if err != nil {
 		fmt.Println(err)
 		return

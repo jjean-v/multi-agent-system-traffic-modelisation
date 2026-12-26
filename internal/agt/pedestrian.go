@@ -37,11 +37,25 @@ type Pedestrian struct {
 	state PedestrianState
 }
 
-func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Pedestrian {
+func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan com.Order, envChan chan com.EnvRequest) *Pedestrian {
 	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: PedestrianInitializing}
 }
 
+func (p *Pedestrian) waitForOrder() com.Order {
+	order := <-p.inBox
+
+	if order.Type == com.Play {
+		return order
+	} else {
+		fmt.Println("Mauvais ordre, c'est pas bon")
+		return order
+	}
+}
+
 func (p *Pedestrian) Percept() {
+
+	order := p.waitForOrder()
+
 	log.Println("Pedestrian :", p.id, "Is Percepting")
 
 	p.memory.Clear()
@@ -49,6 +63,7 @@ func (p *Pedestrian) Percept() {
 	p.updateAgentsInMyFovMemory()
 	p.updateObjectsAroundMeMemory()
 	p.updateObjectsInMyFovMemory()
+	p.memory.SetReportChan(order.Out)
 }
 
 func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []Agent, seen map[int]struct{}) graph.Vec2f {
@@ -104,6 +119,9 @@ func (p *Pedestrian) Deliberate() {
 func (p *Pedestrian) Act() {
 	log.Println("Pedestrian :", p.id, "Is Acting")
 	p.pos = p.memory.nextPos
+
+	p.memory.reportChan <- com.NewReport(com.Done)
+
 }
 
 func (p *Pedestrian) String() string {

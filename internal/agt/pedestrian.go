@@ -45,13 +45,13 @@ func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbo
 	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: PedestrianInitializing, envChan: envChan}
 }
 
-func (p *Pedestrian) getMySummary() com.BaseAgentSummary {
+func (p *Pedestrian) getSummary() com.BaseAgentSummary {
 	return com.NewBaseAgentSummary(p.id, p.pos, p.speed, p.fieldOfVision)
 }
 
 func (p *Pedestrian) askEnv(requestType com.RequestType) com.EnvResponse {
 	c := make(chan com.EnvResponse)
-	com.NewEnvRequest(1, requestType, c, p.getMySummary())
+	com.NewEnvRequest(1, requestType, c, p.getSummary())
 
 	return <-c
 }
@@ -156,26 +156,41 @@ func (p *Pedestrian) computeNextPosition() graph.Vec2f {
 	return p.pos.Add(p.speed.Scale(dt))
 }
 
+func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []Agent, seen map[int]struct{}) graph.Vec2f {
+	correction := graph.NewVec2f(0, 0)
+
+	for _, a := range agents {
+		if _, ok := seen[a.GetId()]; !ok {
+			seen[a.GetId()] = struct{}{} // mark as seen
+
+			minDist := float32(p.hitbox + a.GetHitbox())
+			diff := nextPos.Sub(a.GetPos())
+
+			if diff.GetLengthSquared() >= minDist*minDist {
+				continue
+			}
+
+			pushDir, err := diff.GetNormalized()
+			if err != nil {
+				angle := rand.Float64() * 2 * math.Pi
+				pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
+			}
+
+			overlap := minDist - diff.GetLength()
+			correction = correction.Add(pushDir.Scale(overlap))
+		}
+	}
+
+	return correction
+}
+
 func (p *Pedestrian) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 	correction := graph.NewVec2f(0, 0)
 
-	for _, a := range p.memory.agentsAroundMe {
-		minDist := float32(p.hitbox + a.GetHitbox())
-		diff := nextPos.Sub(a.GetPos())
+	agentsSeen := make(map[int]struct{})
 
-		if diff.GetLengthSquared() >= minDist*minDist {
-			continue
-		}
-
-		pushDir, err := diff.GetNormalized()
-		if err != nil {
-			angle := rand.Float64() * 2 * math.Pi
-			pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
-		}
-
-		overlap := minDist - diff.GetLength()
-		correction = correction.Add(pushDir.Scale(overlap))
-	}
+	correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsISee, agentsSeen))
+	correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsAroundMe, agentsSeen))
 
 	return correction
 }

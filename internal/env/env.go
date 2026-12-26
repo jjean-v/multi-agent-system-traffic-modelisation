@@ -14,13 +14,24 @@ type Environment struct {
 	agentsGrid  utils.Grid
 	objectsGrid utils.Grid
 
-	agents  []agt.Agent //pas un pointeur, car on ne peut pas avoir un pointeur sur une interface
+	agents  []agt.BaseAgentSummary
 	objects []obj.Object
 
 	pedestrianGraph *graph.Graph
 	carGraph        *graph.Graph
 
 	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
+}
+
+// Need to be done by the simulation while nobody is doing smth.
+func toSummary(agents []agt.Agent) (baseAgentSummaries []agt.BaseAgentSummary) {
+	baseAgentSummaries = make([]agt.BaseAgentSummary, 0, len(agents))
+
+	for _, a := range agents {
+		baseAgentSummaries = append(baseAgentSummaries, a.GetSummary())
+	}
+
+	return baseAgentSummaries
 }
 
 func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {

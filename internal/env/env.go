@@ -34,6 +34,26 @@ func toSummary(agents []agt.Agent) (baseAgentSummaries []agt.BaseAgentSummary) {
 	return baseAgentSummaries
 }
 
+func (e *Environment) Update(agents []agt.Agent) {
+	e.updateAgentSummaries(agents)
+	e.updateAgentsGrid()
+	e.updateObjectsGrid()
+}
+
+// Need to be done by the simulation while nobody is doing smth.
+func (e *Environment) updateAgentSummaries(agents []agt.Agent) {
+	e.agents = toSummary(agents)
+}
+
+// Put all agents in the grid
+func (e *Environment) updateAgentsGrid() {
+	e.agentsGrid.Clear()
+
+	for i, a := range e.agents {
+		e.agentsGrid.AddTo(a.GetPos(), i)
+	}
+}
+
 func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
@@ -44,34 +64,24 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Objec
 		return nil, err
 	}
 
-	return &Environment{
+	e := &Environment{
 		mapSize,
 		*agentsGrid,
 		*objectsGrid,
-		agents,
+		[]agt.BaseAgentSummary{},
 		objects,
 		pedestrianGraph,
 		carGraph,
 		in,
-	}, nil
-}
-
-func (e *Environment) Init() {
-	e.UpdateAgentsGrid()
-	e.UpdateObjectsGrid()
-}
-
-// Put all agents in the grid
-func (e *Environment) UpdateAgentsGrid() {
-	e.agentsGrid.Clear()
-
-	for i, a := range e.agents {
-		e.agentsGrid.AddTo(a.GetPos(), i)
 	}
+
+	e.Update(agents)
+
+	return e, nil
 }
 
 // Put all objects in the grid
-func (e *Environment) UpdateObjectsGrid() {
+func (e *Environment) updateObjectsGrid() {
 	e.objectsGrid.Clear()
 
 	for i, o := range e.objects {
@@ -81,7 +91,7 @@ func (e *Environment) UpdateObjectsGrid() {
 
 func (e *Environment) SetObjects(objects []obj.Object) {
 	e.objects = objects
-	e.UpdateObjectsGrid()
+	e.updateObjectsGrid()
 }
 
 func (e *Environment) GetObjects() []obj.Object {
@@ -96,9 +106,9 @@ func (e *Environment) GetCarGraph() *graph.Graph {
 	return e.carGraph
 }
 
-func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt.Agent {
+func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt.BaseAgentSummary {
 
-	var agentsAroundMe []agt.Agent
+	var agentsAroundMe []agt.BaseAgentSummary
 	cellsAround := e.agentsGrid.GetCellsAroundMe(agentPos)
 	for _, cA := range cellsAround {
 		for _, i := range cA {
@@ -139,8 +149,8 @@ func isInFieldOfVision(agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.Fie
 	return math.Abs(float64(agentSpeed.GetAngleWith(toTarget))) <= float64(fieldOfVision.GetAngle())
 }
 
-func (e *Environment) GetAgentsISee(agentID int, agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []agt.Agent {
-	var agentsISee []agt.Agent
+func (e *Environment) GetAgentsISee(agentID int, agentPos, agentSpeed graph.Vec2f, fieldOfVision utils.FieldOfVision) []agt.BaseAgentSummary {
+	var agentsISee []agt.BaseAgentSummary
 
 	for _, cell := range e.agentsGrid.GetCellsAroundMe(agentPos) {
 		for _, i := range cell {

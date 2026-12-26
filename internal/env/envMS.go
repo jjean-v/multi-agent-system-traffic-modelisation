@@ -24,7 +24,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_AgentsAroundMe:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.AgentsAroundMe, ems.env.GetAgentsAroundMe(bAS.Id, bAS.Pos))
+				req.Out <- *com.NewEnvResponse(com.AgentsAroundMe, ems.env.GetAgentsAroundMe(bAS.GetId(), bAS.GetPos()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
@@ -32,7 +32,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_AgentsInMyFov:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.AgentsInMyFov, ems.env.GetAgentsISee(bAS.Id, bAS.Pos, bAS.Speed, bAS.FieldOfVision))
+				req.Out <- *com.NewEnvResponse(com.AgentsInMyFov, ems.env.GetAgentsISee(bAS.GetId(), bAS.GetPos(), bAS.GetSpeed(), bAS.GetFieldOfVision()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
@@ -40,7 +40,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_ObjectsAroundMe:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ObjectsAroundMe, ems.env.GetObjectsAroundMe(bAS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ObjectsAroundMe, ems.env.GetObjectsAroundMe(bAS.GetPos()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
@@ -48,7 +48,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_ObjectsInMyFov:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ObjectsInMyFov, ems.env.GetObjectsISee(bAS.Pos, bAS.Speed, bAS.FieldOfVision))
+				req.Out <- *com.NewEnvResponse(com.ObjectsInMyFov, ems.env.GetObjectsISee(bAS.GetPos(), bAS.GetSpeed(), bAS.GetFieldOfVision()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
@@ -56,7 +56,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_ClosestPedestrianNode:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ClosestPedestrianNode, ems.env.GetClosestPedestrianNode(bAS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ClosestPedestrianNode, ems.env.GetClosestPedestrianNode(bAS.GetPos()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
@@ -64,7 +64,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_ClosestCarNode:
 			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ClosestCarNode, ems.env.GetClosestCarNode(bAS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ClosestCarNode, ems.env.GetClosestCarNode(bAS.GetPos()))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}

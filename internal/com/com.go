@@ -1,12 +1,17 @@
 package com
 
-type MessageType int
+type ReportType int
+type OrderType int
 type RequestType int
 type ResponseType int
 
 const (
-	Mess1 MessageType = iota
-	Mess2
+	Done ReportType = iota
+)
+
+const (
+	Play OrderType = iota
+	Stop
 )
 
 const (
@@ -29,9 +34,21 @@ const (
 	UnknownRequest
 )
 
-type Message struct {
-	Type MessageType
-	Txt  string
+type Report struct {
+	Type ReportType
+}
+
+func NewReport(reportType ReportType) Report {
+	return Report{reportType}
+}
+
+type Order struct {
+	Type OrderType
+	Out  chan<- Report
+}
+
+func NewOrder(orderType OrderType, out chan<- Report) Order {
+	return Order{orderType, out}
 }
 
 type EnvResponse struct {

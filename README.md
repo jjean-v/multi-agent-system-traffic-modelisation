@@ -173,13 +173,13 @@ Quelques exemples de contributions utiles :
 L'idée est que chaque commentaire apporte une brique supplémentaire à la résolution du problème. Une discussion doit progressivement nous permettre de converger vers une solution sur laquelle on s'est mis d'accord.
 
 
-## 4. Workflow Git : de l'issue à la MR
+## 4. Workflow Git : de l'issue à la PR
 
 On essaie de garder un workflow commun pour éviter les modifications qui arrivent directement dans `main` sans discussion ni relecture.
 
 ### La branche main est protégée
 
-**On ne travaille jamais directement sur `main`.** La branche `main` doit toujours contenir une version du projet intégrée et relue. Toutes les modifications passent par une Merge Request (MR). Cela permet de :
+**On ne travaille jamais directement sur `main`.** La branche `main` doit toujours contenir une version du projet intégrée et relue. Toutes les modifications passent par une Pull Request (PR). Cela permet de :
 - Relire les modifications avant leur intégration.
 - Discuter des choix d'implémentation.
 - Vérifier que le code correspond à l'issue.
@@ -216,9 +216,9 @@ git commit -m "Correction du calcul des coordonnées #51"
 
 Les commits seront alors référencés directement sur le ticket.
 
-### Créer une MR
+### Créer une PR
 
-Une fois le travail terminé, on ouvre une MR vers `main`. Dans la description de la MR, on ajoute :
+Une fois le travail terminé, on ouvre une PR vers `main`. Dans la description de la PR, on ajoute :
 
 ```
 close #42
@@ -226,13 +226,13 @@ close #42
 
 Ou directement l'URL de l'issue.
 
-Ça permet de lier la MR à son issue et de fermer automatiquement cette dernière lors du merge.
+Ça permet de lier la PR à son issue et de fermer automatiquement cette dernière lors du merge.
 
 ### Reviewer et assignee
 
-Chaque MR doit avoir au minimum :
+Chaque PR doit avoir au minimum :
 - **1 reviewer** : la personne qui relit le code et vérifie les modifications.
-- **1 assignee** : la personne qui prend en charge la MR, répond aux commentaires et s'occupe de son intégration.
+- **1 assignee** : la personne qui prend en charge la PR, répond aux commentaires et s'occupe de son intégration.
 
 Le reviewer et l'assignee peuvent être deux personnes différentes.
 
@@ -242,7 +242,7 @@ La relecture doit permettre de vérifier que :
 - Les éventuels cas particuliers ont été pris en compte.
 - Les décisions prises dans l'issue ont bien été respectées.
 
-On ne merge pas directement une MR sans avoir effectué la relecture.
+On ne merge pas directement une PR sans avoir effectué la relecture.
 
 ## Récapitulatif du workflow
 
@@ -253,8 +253,8 @@ Pour résumer, voici le cheminement qu'on essaie de suivre pour chaque nouvelle 
 3. **S'assigner l'issue** : la personne qui prend en charge la tâche devient assignee.
 4. **Créer une branche feature** : partir de `main` avec le numéro de l'issue dans le nom de la branche.
 5. **Implémenter la solution** : faire des commits qui référencent l'issue.
-6. **Ouvrir une MR** : ajouter `close #numeroDuTicket` dans sa description.
+6. **Ouvrir une PR** : ajouter `close #numeroDuTicket` dans sa description.
 7. **Faire relire le code** : renseigner au moins un reviewer et un assignee.
 8. **Merger dans main** : une fois la relecture effectuée et les éventuelles remarques traitées.
 
-**En résumé : on réfléchit dans les issues, on implémente dans les branches et on valide dans les MR.**
+**En résumé : on réfléchit dans les issues, on implémente dans les branches et on valide dans les PR.**

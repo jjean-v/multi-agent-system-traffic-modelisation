@@ -43,10 +43,15 @@ func (s *Stack[T]) ListToStack(list []T) bool {
 		return false
 	}
 
-	for _, val := range list {
-		s.Push(val)
+	s.items = make([]T, len(list))
+
+	for i, x := range list {
+		s.items[len(list)-1-i] = x // Il faut inverser la liste pour que ce soit dans le bon ordre
 	}
 
 	return true
+}
 
+func (s *Stack[T]) Size() int {
+	return len(s.items)
 }

@@ -58,7 +58,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	me := msAgents[0]
-	s := com.BaseAgentSummary{
+	s := agt.BaseAgentSummary{
 		Id:            me.GetId(),
 		Pos:           me.GetPos(),
 		Speed:         me.GetSpeed(),

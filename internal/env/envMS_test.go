@@ -40,7 +40,7 @@ func TestEnvMicroService(t *testing.T) {
 	carGraph.CreateNode(50, 25, 1)            // 25
 	carGraph.CreateNode(5, 5, 1)              // ≈ 64
 
-	e, err := NewEnvironment(graph.NewVec2f(100, 100), msAgents, msObjects, &pedGraph, &carGraph, nil)
+	e, err := NewEnvironment(graph.NewVec2f(100, 100), msAgents, msObjects, &pedGraph, &carGraph)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ type Agent interface {
 	SetItinary(travel []*graph.Node)
 	SetGoal(goal *graph.Node)
 	String() string
-	getMySummary() com.BaseAgentSummary
+	GetSummary() BaseAgentSummary
 	askEnv(requestType com.RequestType) com.EnvResponse
 	updateAgentsAroundMeMemory()
 	updateAgentsInMyFovMemory()
@@ -101,13 +101,13 @@ func (b *BaseAgent) String() string {
 		b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, goal)
 }
 
-func (b *BaseAgent) getMySummary() com.BaseAgentSummary {
-	return com.NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
+func (b *BaseAgent) GetSummary() BaseAgentSummary {
+	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
 }
 
 func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
 	out := make(chan com.EnvResponse)
-	request := com.NewEnvRequest(1, requestType, out, b.getMySummary())
+	request := com.NewEnvRequest(1, requestType, out, b.GetSummary())
 	b.envChan <- *request
 	return <-out
 }

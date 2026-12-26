@@ -35,7 +35,7 @@ Two main in `cmd/` : One version without graphical window, helps for debugging.
 
 # Bonnes pratiques de gestion de projet et de développement
 
-Voici les quelques règles qu'on essaie de suivre pour travailler ensemble sur le projet : gestion des issues, organisation du backlog, échanges autour du code et utilisation de Git.
+Voici les quelques règles qu'on essaie de suivre pour travailler ensemble sur le projet : gestion des issues, échanges autour du code et utilisation de Git.
 
 L'objectif est simple : savoir qui travaille sur quoi, pourquoi on le fait, ce qui a été décidé et comment retrouver ces informations deux semaines plus tard.
 
@@ -249,7 +249,6 @@ On ne merge pas directement une MR sans avoir effectué la relecture.
 Pour résumer, voici le cheminement qu'on essaie de suivre pour chaque nouvelle tâche :
 
 1. **Créer une issue** : décrire le problème, le contexte et le résultat attendu.
-2. **Ajouter l'issue au Backlog SR08** : renseigner les tags et les personnes concernées.
 3. **Discuter de la solution** : utiliser les commentaires pour proposer des pistes concrètes et se mettre d'accord.
 4. **S'assigner l'issue** : la personne qui prend en charge la tâche devient assignee.
 5. **Créer une branche feature** : partir de `main` avec le numéro de l'issue dans le nom de la branche.

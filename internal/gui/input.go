@@ -109,20 +109,21 @@ func (g *Game) HandleNodeInput() {
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButton(ebiten.MouseButtonLeft)) {
 		mouseX, mouseY := ebiten.CursorPosition()
-		var node *graph.Node
+
+		carNode := g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 20)
+
+		pedestrianNode := g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 20)
 		if g.carGraphMode {
-			node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 20)
+			if carNode != nil {
+				g.nodeSelected = carNode
+			} else if pedestrianNode == nil {
+				g.carGraph.CreateNode(mouseX, mouseY, Radius)
+			}
 		} else {
-			node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 20)
-		}
-		if node != nil {
-			g.nodeSelected = node
-		} else {
-			g.nodeSelected = nil
-			if g.carGraphMode {
-				g.carGraph.CreateNode(mouseX, mouseY, 20)
-			} else {
-				g.pedestrianGraph.CreateNode(mouseX, mouseY, 20)
+			if pedestrianNode != nil {
+				g.nodeSelected = pedestrianNode
+			} else if carNode == nil {
+				g.pedestrianGraph.CreateNode(mouseX, mouseY, Radius)
 			}
 		}
 	}

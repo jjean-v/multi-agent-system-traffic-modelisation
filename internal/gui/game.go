@@ -212,6 +212,14 @@ func (g *Game) isSettingsHovered() bool {
 	return settingsHovered
 }
 
+func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
+	node := g.carGraph.IsThereNode(x, y, 0)
+	if node != nil {
+		return node
+	}
+	return g.pedestrianGraph.IsThereNode(x, y, 0)
+}
+
 func (g *Game) Update() error {
 	if g.deleteGraph {
 		g.confirmDeleteButton.Update()
@@ -281,12 +289,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		} else {
 			mouseX, mouseY := ebiten.CursorPosition()
-			var node *graph.Node
-			if g.carGraphMode {
-				node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
-			} else {
-				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
-			}
+			node := g.nodeUnderCursor(float32(mouseX), float32(mouseY))
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
 			} else if !g.isSettingsHovered() && !g.isGraphModeButtonHovered() {

@@ -1,0 +1,285 @@
+{
+  "car": {
+    "nodes": [
+      {
+        "id": 0,
+        "x": 100,
+        "y": 200,
+        "radius": 20
+      },
+      {
+        "id": 1,
+        "x": 250,
+        "y": 200,
+        "radius": 20
+      },
+      {
+        "id": 2,
+        "x": 300,
+        "y": 300,
+        "radius": 20
+      },
+      {
+        "id": 3,
+        "x": 400,
+        "y": 400,
+        "radius": 20
+      },
+      {
+        "id": 4,
+        "x": 500,
+        "y": 400,
+        "radius": 20
+      },
+      {
+        "id": 5,
+        "x": 114,
+        "y": 344,
+        "radius": 20
+      },
+      {
+        "id": 6,
+        "x": 238,
+        "y": 510,
+        "radius": 20
+      },
+      {
+        "id": 7,
+        "x": 380,
+        "y": 531,
+        "radius": 20
+      },
+      {
+        "id": 8,
+        "x": 470,
+        "y": 198,
+        "radius": 20
+      },
+      {
+        "id": 9,
+        "x": 640,
+        "y": 121,
+        "radius": 20
+      },
+      {
+        "id": 10,
+        "x": 845,
+        "y": 97,
+        "radius": 20
+      },
+      {
+        "id": 11,
+        "x": 997,
+        "y": 141,
+        "radius": 20
+      },
+      {
+        "id": 12,
+        "x": 1148,
+        "y": 269,
+        "radius": 20
+      }
+    ],
+    "arcs": [
+      {
+        "id": 0,
+        "from": 0,
+        "to": 1,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 1,
+        "from": 1,
+        "to": 2,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 2,
+        "from": 2,
+        "to": 3,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 3,
+        "from": 3,
+        "to": 4,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 4
+        }
+      },
+      {
+        "id": 4,
+        "from": 2,
+        "to": 4,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 4
+        }
+      },
+      {
+        "id": 5,
+        "from": 4,
+        "to": 1,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 6,
+        "from": 5,
+        "to": 3
+      },
+      {
+        "id": 7,
+        "from": 7,
+        "to": 4
+      },
+      {
+        "id": 8,
+        "from": 3,
+        "to": 6
+      }
+    ]
+  },
+  "pedestrian": {
+    "nodes": [
+      {
+        "id": 0,
+        "x": 600,
+        "y": 300,
+        "radius": 20
+      },
+      {
+        "id": 1,
+        "x": 650,
+        "y": 200,
+        "radius": 20
+      },
+      {
+        "id": 2,
+        "x": 800,
+        "y": 200,
+        "radius": 20
+      },
+      {
+        "id": 3,
+        "x": 500,
+        "y": 500,
+        "radius": 20
+      },
+      {
+        "id": 4,
+        "x": 850,
+        "y": 350,
+        "radius": 20
+      },
+      {
+        "id": 5,
+        "x": 674,
+        "y": 393,
+        "radius": 20
+      },
+      {
+        "id": 6,
+        "x": 800,
+        "y": 480,
+        "radius": 20
+      },
+      {
+        "id": 7,
+        "x": 1015,
+        "y": 403,
+        "radius": 20
+      }
+    ],
+    "arcs": [
+      {
+        "id": 0,
+        "from": 0,
+        "to": 1,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 1,
+        "from": 1,
+        "to": 2,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 2,
+        "from": 3,
+        "to": 4,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 4
+        }
+      },
+      {
+        "id": 3,
+        "from": 4,
+        "to": 1,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 0
+        }
+      },
+      {
+        "id": 4,
+        "from": 2,
+        "to": 4,
+        "rule": {
+          "speedLimit": 30,
+          "trafficLaw": 3,
+          "illegalness": 4
+        }
+      },
+      {
+        "id": 5,
+        "from": 5,
+        "to": 6
+      },
+      {
+        "id": 6,
+        "from": 4,
+        "to": 7
+      },
+      {
+        "id": 7,
+        "from": 7,
+        "to": 6
+      },
+      {
+        "id": 8,
+        "from": 6,
+        "to": 3
+      }
+    ]
+  }
+}

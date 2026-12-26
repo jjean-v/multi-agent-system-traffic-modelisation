@@ -2,6 +2,7 @@ package env
 
 import (
 	"fmt"
+	"project/internal/agt"
 	"project/internal/com"
 )
 
@@ -21,49 +22,49 @@ func (ems *EnvMicroService) run() {
 
 		switch req.Type {
 		case com.GET_AgentsAroundMe:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.AgentsAroundMe, ems.env.GetAgentsAroundMe(aBS.Id, aBS.Pos))
+				req.Out <- *com.NewEnvResponse(com.AgentsAroundMe, ems.env.GetAgentsAroundMe(bAS.Id, bAS.Pos))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
 		case com.GET_AgentsInMyFov:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.AgentsInMyFov, ems.env.GetAgentsISee(aBS.Id, aBS.Pos, aBS.Speed, aBS.FieldOfVision))
+				req.Out <- *com.NewEnvResponse(com.AgentsInMyFov, ems.env.GetAgentsISee(bAS.Id, bAS.Pos, bAS.Speed, bAS.FieldOfVision))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
 		case com.GET_ObjectsAroundMe:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ObjectsAroundMe, ems.env.GetObjectsAroundMe(aBS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ObjectsAroundMe, ems.env.GetObjectsAroundMe(bAS.Pos))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
 		case com.GET_ObjectsInMyFov:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ObjectsInMyFov, ems.env.GetObjectsISee(aBS.Pos, aBS.Speed, aBS.FieldOfVision))
+				req.Out <- *com.NewEnvResponse(com.ObjectsInMyFov, ems.env.GetObjectsISee(bAS.Pos, bAS.Speed, bAS.FieldOfVision))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
 		case com.GET_ClosestPedestrianNode:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ClosestPedestrianNode, ems.env.GetClosestPedestrianNode(aBS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ClosestPedestrianNode, ems.env.GetClosestPedestrianNode(bAS.Pos))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
 		case com.GET_ClosestCarNode:
-			aBS, ok := req.Summary.(com.BaseAgentSummary)
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				req.Out <- *com.NewEnvResponse(com.ClosestCarNode, ems.env.GetClosestCarNode(aBS.Pos))
+				req.Out <- *com.NewEnvResponse(com.ClosestCarNode, ems.env.GetClosestCarNode(bAS.Pos))
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}

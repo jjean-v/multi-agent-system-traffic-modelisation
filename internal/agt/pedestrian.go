@@ -51,40 +51,6 @@ func (p *Pedestrian) Percept() {
 	p.updateObjectsInMyFovMemory()
 }
 
-func (p *Pedestrian) computeDirectionVec() graph.Vec2f {
-	for !p.itinary.IsEmpty() {
-		nextNode := p.itinary.Peek()
-		r := float32(nextNode.GetRadius())
-		diff := nextNode.GetPose().Sub(p.GetPos())
-
-		if diff.GetLengthSquared() > r*r {
-			direction, err := diff.GetNormalized()
-			if err != nil {
-				return graph.NewVec2f(0, 0)
-			}
-			return direction
-		}
-
-		p.itinary.Pop()
-	}
-
-	return graph.NewVec2f(0, 0) // no next node
-}
-
-func (p *Pedestrian) computeNextPosition() graph.Vec2f {
-	dt := float32(1.0 / 30.0) // a changer mais je sais pas encire ou le mettre
-
-	direction := p.computeDirectionVec()
-
-	desired := direction.Scale(p.maxSpeed)
-
-	steer := graph.ClampLength(desired.Sub(p.speed), p.maxForce) //change "petit à petit"
-	p.acc = steer
-
-	p.speed = graph.ClampLength(p.speed.Add(p.acc.Scale(dt)), p.maxSpeed)
-	return p.pos.Add(p.speed.Scale(dt))
-}
-
 func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []Agent, seen map[int]struct{}) graph.Vec2f {
 	correction := graph.NewVec2f(0, 0)
 

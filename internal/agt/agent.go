@@ -15,6 +15,7 @@ type Agent interface {
 	GetPos() graph.Vec2f
 	GetSpeed() graph.Vec2f
 	GetFieldOfVision() utils.FieldOfVision
+	GetSummary() BaseAgentSummary
 	GetItinary() []*graph.Node
 	SetItinary(travel []*graph.Node)
 	String() string
@@ -56,6 +57,10 @@ func (b *BaseAgent) GetSpeed() graph.Vec2f {
 
 func (b *BaseAgent) GetFieldOfVision() utils.FieldOfVision {
 	return b.fieldOfVision
+}
+
+func (b *BaseAgent) GetSummary() BaseAgentSummary {
+	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
 }
 
 func (b *BaseAgent) GetItinary() []*graph.Node {

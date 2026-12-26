@@ -15,36 +15,48 @@ import (
 func main() {
 
 	// Create Graph for A* algorithm
-	gr := graph.NewGraph()
-	n1 := gr.CreateNode(100, 200, 20)
-	n2 := gr.CreateNode(250, 200, 20)
-	n3 := gr.CreateNode(300, 300, 20)
-	n4 := gr.CreateNode(400, 400, 20)
-	n5 := gr.CreateNode(500, 400, 20)
-	n6 := gr.CreateNode(600, 300, 20)
-	n7 := gr.CreateNode(650, 200, 20)
-	n8 := gr.CreateNode(800, 200, 20)
-	n9 := gr.CreateNode(500, 500, 20)
-	n10 := gr.CreateNode(450, 350, 20)
+	carGr := graph.NewGraph()
+	carN1 := carGr.CreateNode(100, 200, 20)
+	carN2 := carGr.CreateNode(250, 200, 20)
+	carN3 := carGr.CreateNode(300, 300, 20)
+	carN4 := carGr.CreateNode(400, 400, 20)
+	carN5 := carGr.CreateNode(500, 400, 20)
 
-	gr.AddConnection(n1.GetId(), n2.GetId())
-	gr.AddConnection(n2.GetId(), n3.GetId())
-	gr.AddConnection(n3.GetId(), n4.GetId())
-	gr.AddConnection(n4.GetId(), n5.GetId())
-	gr.AddConnection(n5.GetId(), n6.GetId())
-	gr.AddConnection(n6.GetId(), n7.GetId())
-	gr.AddConnection(n7.GetId(), n8.GetId())
-	gr.AddConnection(n5.GetId(), n9.GetId())
-	gr.AddConnection(n3.GetId(), n10.GetId())
-	gr.AddConnection(n10.GetId(), n6.GetId())
+	pedestrianGr := graph.NewGraph()
+	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
+	pedestrianN2 := pedestrianGr.CreateNode(650, 200, 20)
+	pedestrianN3 := pedestrianGr.CreateNode(800, 200, 20)
+	pedestrianN4 := pedestrianGr.CreateNode(500, 500, 20)
+	pedestrianN5 := pedestrianGr.CreateNode(850, 350, 20)
+
+	carGr.AddConnection(carN1.GetId(), carN2.GetId())
+	carGr.AddConnection(carN2.GetId(), carN3.GetId())
+	carGr.AddConnection(carN3.GetId(), carN4.GetId())
+	carGr.AddConnection(carN4.GetId(), carN5.GetId())
+	carGr.AddConnection(carN3.GetId(), carN5.GetId())
+	carGr.AddConnection(carN5.GetId(), carN2.GetId())
+
+	pedestrianGr.AddConnection(pedestrianN1.GetId(), pedestrianN2.GetId())
+	pedestrianGr.AddConnection(pedestrianN2.GetId(), pedestrianN3.GetId())
+	pedestrianGr.AddConnection(pedestrianN4.GetId(), pedestrianN5.GetId())
+	pedestrianGr.AddConnection(pedestrianN5.GetId(), pedestrianN2.GetId())
+	pedestrianGr.AddConnection(pedestrianN3.GetId(), pedestrianN5.GetId())
 
 	// Create two types of rules
 	rulesafe := graph.NewRule(30, graph.PriorityRoad, 0)
 	rulecautious := graph.NewRule(30, graph.PriorityRoad, 4)
 
 	// Add rules to each Arc
-	for _, arc := range gr.GetArcs() {
-		if arc.GetNextNode().GetId() == n10.GetId() {
+	for _, arc := range carGr.GetArcs() {
+		if arc.GetNextNode().GetId() == carN5.GetId() {
+			arc.SetRule(&rulecautious)
+		} else {
+			arc.SetRule(&rulesafe)
+		}
+	}
+
+	for _, arc := range pedestrianGr.GetArcs() {
+		if arc.GetNextNode().GetId() == pedestrianN5.GetId() {
 			arc.SetRule(&rulecautious)
 		} else {
 			arc.SetRule(&rulesafe)
@@ -56,35 +68,57 @@ func main() {
 	direct := &graph.Profile{Lambda: 1}
 
 	// Launch A* algorithm
-	chemin1, _, _ := graph.FindPath(n1, n7, prudent)
-	chemin2, _, _ := graph.FindPath(n1, n7, direct)
+	carChemin1, _, _ := graph.FindPath(carN1, carN5, prudent)
+	carChemin2, _, _ := graph.FindPath(carN1, carN5, direct)
+	pedChemin1, _, _ := graph.FindPath(pedestrianN1, pedestrianN5, prudent)
+	pedChemin2, _, _ := graph.FindPath(pedestrianN1, pedestrianN5, direct)
 
 	//Print Result
-	fmt.Println("Chemin Safe")
-	for _, node := range chemin1 {
+	fmt.Println("Chemin Safe (Car)")
+	for _, node := range carChemin1 {
 		fmt.Print("->", node.GetId())
 	}
 	fmt.Println()
 
-	fmt.Println("Chemnin dangereux")
-	for _, node := range chemin2 {
+	fmt.Println("Chemin dangereux (Car)")
+	for _, node := range carChemin2 {
 		fmt.Print("->", node.GetId())
 	}
+	fmt.Println()
+
+	fmt.Println("Chemin Safe (Pedestrian)")
+	for _, node := range pedChemin1 {
+		fmt.Print("->", node.GetId())
+	}
+	fmt.Println()
+
+	fmt.Println("Chemin dangereux (Pedestrian)")
+	for _, node := range pedChemin2 {
+		fmt.Print("->", node.GetId())
+	}
+	fmt.Println()
 
 	//Gui Interface
 
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	fov := utils.NewFieldOfVision(3, 35)
+	carFov := utils.NewFieldOfVision(3, 35)
+	pedestrianFov := utils.NewFieldOfVision(3, 35)
+
 	var cars []*agt.Car
+	var pedestrians []*agt.Pedestrian
 
-	cars = append(cars, agt.NewCar(0, n1.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n4.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n7.GetPose(), graph.NewVec2f(0, 0), fov, nil))
-	cars = append(cars, agt.NewCar(0, n10.GetPose(), graph.NewVec2f(0, 0), fov, nil))
+	cars = append(cars, agt.NewCar(0, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(0, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
 
-	game := gui.NewGame(&gr, cars)
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
+
+	game := gui.NewGame(&carGr, &pedestrianGr, cars, pedestrians)
 
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)

@@ -7,7 +7,6 @@ import (
 	"math/rand/v2"
 	"project/internal/com"
 	"project/internal/graph"
-	"project/internal/obj"
 	"project/internal/utils"
 )
 
@@ -35,81 +34,11 @@ func (ps PedestrianState) String() string {
 
 type Pedestrian struct {
 	BaseAgent
-	state   PedestrianState
-	envChan chan com.EnvRequest
-
-	memory Memory
+	state PedestrianState
 }
 
 func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Pedestrian {
-	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox}, state: PedestrianInitializing, envChan: envChan}
-}
-
-func (p *Pedestrian) getSummary() com.BaseAgentSummary {
-	return com.NewBaseAgentSummary(p.id, p.pos, p.speed, p.fieldOfVision)
-}
-
-func (p *Pedestrian) askEnv(requestType com.RequestType) com.EnvResponse {
-	c := make(chan com.EnvResponse)
-	com.NewEnvRequest(1, requestType, c, p.getSummary())
-
-	return <-c
-}
-
-func (p *Pedestrian) updateAgentsAroundMeMemory() {
-	envResp := p.askEnv(com.GET_AgentsAroundMe)
-	if envResp.Type != com.AgentsAroundMe {
-		log.Println("Pedestrian :", p.id, "unexpected response type for agents around it")
-		return
-	}
-	agents, ok := envResp.Data.([]Agent)
-	if !ok {
-		log.Println("Pedestrian :", p.id, "can't percept agents around it")
-		return
-	}
-	p.memory.SetAgentsAroundMe(agents)
-}
-
-func (p *Pedestrian) updateAgentsInMyFovMemory() {
-	envResp := p.askEnv(com.GET_AgentsInMyFov)
-	if envResp.Type != com.AgentsInMyFov {
-		log.Println("Pedestrian :", p.id, "unexpected response type for agents in its FOV")
-		return
-	}
-	agents, ok := envResp.Data.([]Agent)
-	if !ok {
-		log.Println("Pedestrian :", p.id, "can't percept agents in its FOV")
-		return
-	}
-	p.memory.SetAgentsISee(agents)
-}
-
-func (p *Pedestrian) updateObjectsAroundMeMemory() {
-	envResp := p.askEnv(com.GET_ObjectsAroundMe)
-	if envResp.Type != com.ObjectsAroundMe {
-		log.Println("Pedestrian :", p.id, "unexpected response type for objects around it")
-		return
-	}
-	objects, ok := envResp.Data.([]obj.Object)
-	if !ok {
-		log.Println("Pedestrian :", p.id, "can't percept objects around it")
-		return
-	}
-	p.memory.SetObjectsAroundMe(objects)
-}
-
-func (p *Pedestrian) updateObjectsInMyFovMemory() {
-	envResp := p.askEnv(com.GET_ObjectsInMyFov)
-	if envResp.Type != com.ObjectsInMyFov {
-		log.Println("Pedestrian :", p.id, "unexpected response type for objects in its FOV")
-		return
-	}
-	objects, ok := envResp.Data.([]obj.Object)
-	if !ok {
-		log.Println("Pedestrian :", p.id, "can't percept objects in its FOV")
-		return
-	}
-	p.memory.SetObjectsISee(objects)
+	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: PedestrianInitializing}
 }
 
 func (p *Pedestrian) Percept() {

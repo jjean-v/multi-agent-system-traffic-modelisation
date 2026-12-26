@@ -11,6 +11,9 @@ import (
 //go:embed assets/cars/*.png
 var carsFS embed.FS
 
+//go:embed assets/pedestrians/*.png
+var pedestriansFS embed.FS
+
 // lecture des docs ebiten + aide de l'IA (Claude) pour la lecture des images png
 func loadCarImages() []*ebiten.Image {
 	entries, err := carsFS.ReadDir("assets/cars")
@@ -32,6 +35,31 @@ func loadCarImages() []*ebiten.Image {
 	}
 	if len(imgs) == 0 {
 		log.Fatal("aucune image de voiture dans assets/cars")
+	}
+	return imgs
+}
+
+// lecture des docs ebiten + aide de l'IA (Claude) pour la lecture des images png
+func loadPedestrianImages() []*ebiten.Image {
+	entries, err := pedestriansFS.ReadDir("assets/pedestrians")
+	if err != nil {
+		log.Fatal(err)
+	}
+	var imgs []*ebiten.Image
+	for _, e := range entries {
+		f, err := pedestriansFS.Open("assets/pedestrians/" + e.Name())
+		if err != nil {
+			log.Fatal(err)
+		}
+		img, _, err := ebitenutil.NewImageFromReader(f)
+		f.Close()
+		if err != nil {
+			log.Fatal(err)
+		}
+		imgs = append(imgs, img)
+	}
+	if len(imgs) == 0 {
+		log.Fatal("aucune image de piétons dans assets/pedestrians")
 	}
 	return imgs
 }

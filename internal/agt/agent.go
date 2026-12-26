@@ -2,8 +2,10 @@ package agt
 
 import (
 	"fmt"
+	"log"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/obj"
 	"project/internal/utils"
 )
 
@@ -18,7 +20,16 @@ type Agent interface {
 	GetFieldOfVision() utils.FieldOfVision
 	GetItinary() utils.Stack[*graph.Node]
 	SetItinary(travel []*graph.Node)
+	SetGoal(goal *graph.Node)
 	String() string
+	getMySummary() com.BaseAgentSummary
+	askEnv(requestType com.RequestType) com.EnvResponse
+	updateAgentsAroundMeMemory()
+	updateAgentsInMyFovMemory()
+	updateObjectsAroundMeMemory()
+	updateObjectsInMyFovMemory()
+	computeDirectionVec() graph.Vec2f
+	computeNextPosition() graph.Vec2f
 }
 
 type BaseAgent struct {
@@ -41,7 +52,10 @@ type BaseAgent struct {
 	fieldOfVision utils.FieldOfVision
 	goal          *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
-	inBox chan com.Message
+	memory Memory
+
+	inBox   chan com.Message
+	envChan chan com.EnvRequest
 }
 
 // Méthodes communes
@@ -73,6 +87,10 @@ func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary.ListToStack(travel)
 }
 
+func (b *BaseAgent) SetGoal(goal *graph.Node) {
+	b.goal = goal
+}
+
 // Appelé quand on utilies fmt.println(b)
 func (b *BaseAgent) String() string {
 	goal := "none"
@@ -81,4 +99,105 @@ func (b *BaseAgent) String() string {
 	}
 	return fmt.Sprintf("ID: %d, Pos: (%.2f,%.2f), Speed: (%.2f,%.2f), On a phone: %t, In a Hurry: %t, goal: %s",
 		b.id, b.pos.GetX(), b.pos.GetY(), b.speed.GetX(), b.speed.GetY(), b.phone, b.inAHurry, goal)
+}
+
+func (b *BaseAgent) getMySummary() com.BaseAgentSummary {
+	return com.NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
+}
+
+func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
+	out := make(chan com.EnvResponse)
+	request := com.NewEnvRequest(1, requestType, out, b.getMySummary())
+	b.envChan <- *request
+	return <-out
+}
+
+func (b *BaseAgent) updateAgentsAroundMeMemory() {
+	envResp := b.askEnv(com.GET_AgentsAroundMe)
+	if envResp.Type != com.AgentsAroundMe {
+		log.Println("Agent :", b.id, "unexpected response type for agents around it")
+		return
+	}
+	agents, ok := envResp.Data.([]Agent)
+	if !ok {
+		log.Println("Agent :", b.id, "can't percept agents around it")
+		return
+	}
+	b.memory.SetAgentsAroundMe(agents)
+}
+
+func (b *BaseAgent) updateAgentsInMyFovMemory() {
+	envResp := b.askEnv(com.GET_AgentsInMyFov)
+	if envResp.Type != com.AgentsInMyFov {
+		log.Println("Agent :", b.id, "unexpected response type for agents in its FOV")
+		return
+	}
+	agents, ok := envResp.Data.([]Agent)
+	if !ok {
+		log.Println("Agent :", b.id, "can't percept agents in its FOV")
+		return
+	}
+	b.memory.SetAgentsISee(agents)
+}
+
+func (b *BaseAgent) updateObjectsAroundMeMemory() {
+	envResp := b.askEnv(com.GET_ObjectsAroundMe)
+	if envResp.Type != com.ObjectsAroundMe {
+		log.Println("Agent :", b.id, "unexpected response type for objects around it")
+		return
+	}
+	objects, ok := envResp.Data.([]obj.Object)
+	if !ok {
+		log.Println("Agent :", b.id, "can't percept objects around it")
+		return
+	}
+	b.memory.SetObjectsAroundMe(objects)
+}
+
+func (b *BaseAgent) updateObjectsInMyFovMemory() {
+	envResp := b.askEnv(com.GET_ObjectsInMyFov)
+	if envResp.Type != com.ObjectsInMyFov {
+		log.Println("Agent :", b.id, "unexpected response type for objects in its FOV")
+		return
+	}
+	objects, ok := envResp.Data.([]obj.Object)
+	if !ok {
+		log.Println("Agent :", b.id, "can't percept objects in its FOV")
+		return
+	}
+	b.memory.SetObjectsISee(objects)
+}
+
+func (b *BaseAgent) computeDirectionVec() graph.Vec2f {
+	for !b.itinary.IsEmpty() {
+		nextNode := b.itinary.Peek()
+		r := float32(nextNode.GetRadius())
+		diff := nextNode.GetPose().Sub(b.GetPos())
+
+		if diff.GetLengthSquared() > r*r {
+			direction, err := diff.GetNormalized()
+			if err != nil {
+				return graph.NewVec2f(0, 0)
+			}
+			return direction
+		}
+
+		b.itinary.Pop()
+	}
+
+	return graph.NewVec2f(0, 0) // no next node
+}
+
+func (b *BaseAgent) computeNextPosition() graph.Vec2f {
+	dt := float32(1.0 / 30.0) // a changer mais je sais pas encire ou le mettre
+
+	direction := b.computeDirectionVec()
+
+	desired := direction.Scale(b.maxSpeed)
+
+	steer := graph.ClampLength(desired.Sub(b.speed), b.maxForce) //change "petit à petit"
+	b.acc = steer
+
+	b.speed = graph.ClampLength(b.speed.Add(b.acc.Scale(dt)), b.maxSpeed)
+	return b.pos.Add(b.speed.Scale(dt))
 }

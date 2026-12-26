@@ -162,11 +162,13 @@ func (g *Graph) IsThereNode(x float32, y float32, radius uint) *Node {
 	vecPos := Vec2f{x: x, y: y}
 
 	closestNode, dist := g.GetClosestNode(vecPos)
-
-	if dist <= float32(radius) {
-		return closestNode
+	if closestNode == nil {
+		return nil
 	}
 
+	if dist <= float32(closestNode.radius+radius) {
+		return closestNode
+	}
 	return nil
 }
 

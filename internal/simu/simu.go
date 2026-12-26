@@ -54,7 +54,6 @@ func (s *Simulation) CreateEnvironment(mapSize graph.Vec2f, agents []agt.Agent, 
 	if err != nil {
 		return nil, err
 	}
-	e.Init()
 	s.env = e
 	return e, nil
 }
@@ -174,7 +173,7 @@ func (s *Simulation) Update(dt float64) {
 		}
 	}
 	if s.env != nil {
-		s.env.UpdateAgentsGrid()
+		// s.env.Update() // la simu doit posseder les agents et les donner à cette fonction
 	}
 }
 

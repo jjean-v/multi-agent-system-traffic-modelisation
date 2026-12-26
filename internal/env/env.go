@@ -3,7 +3,6 @@ package env
 import (
 	"math"
 	"project/internal/agt"
-	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/obj"
 	"project/internal/utils"
@@ -19,11 +18,9 @@ type Environment struct {
 
 	pedestrianGraph *graph.Graph
 	carGraph        *graph.Graph
-
-	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
+func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -41,7 +38,6 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Objec
 		objects,
 		pedestrianGraph,
 		carGraph,
-		in,
 	}, nil
 }
 

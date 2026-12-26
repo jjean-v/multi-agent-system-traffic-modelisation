@@ -1,6 +1,7 @@
 package agt
 
 import (
+	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/obj"
 )
@@ -10,6 +11,7 @@ type Memory struct {
 	agentsAroundMe  []Agent
 	objectsISee     []obj.Object
 	objectsAroundMe []obj.Object
+	reportChan      chan<- com.Report
 	nextPos         graph.Vec2f
 }
 
@@ -22,6 +24,8 @@ func (m *Memory) Clear() {
 	m.agentsAroundMe = nil
 	m.objectsISee = nil
 	m.objectsAroundMe = nil
+	m.reportChan = nil
+	m.nextPos = graph.NewVec2f(0, 0)
 }
 
 func (m *Memory) AgentsISee() []Agent {
@@ -40,6 +44,14 @@ func (m *Memory) ObjectsAroundMe() []obj.Object {
 	return m.objectsAroundMe
 }
 
+func (m *Memory) ReportChan() chan<- com.Report {
+	return m.reportChan
+}
+
+func (m *Memory) NextPos() graph.Vec2f {
+	return m.nextPos
+}
+
 func (m *Memory) SetAgentsISee(agents []Agent) {
 	m.agentsISee = agents
 }
@@ -54,4 +66,12 @@ func (m *Memory) SetObjectsISee(objects []obj.Object) {
 
 func (m *Memory) SetObjectsAroundMe(objects []obj.Object) {
 	m.objectsAroundMe = objects
+}
+
+func (m *Memory) SetReportChan(reportChan chan<- com.Report) {
+	m.reportChan = reportChan
+}
+
+func (m *Memory) SetNextPos(nextPos graph.Vec2f) {
+	m.nextPos = nextPos
 }

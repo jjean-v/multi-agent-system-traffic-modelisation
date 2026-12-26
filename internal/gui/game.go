@@ -289,10 +289,16 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		} else {
 			mouseX, mouseY := ebiten.CursorPosition()
-			node := g.nodeUnderCursor(float32(mouseX), float32(mouseY))
+			var node *graph.Node
+			if g.carGraphMode {
+				node = g.carGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			} else {
+				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
+			}
+
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
-			} else if !g.isSettingsHovered() && !g.isGraphModeButtonHovered() {
+			} else if !g.isSettingsHovered() && !g.isGraphModeButtonHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
 				drawNodePreview(screen, g.carGraphMode)
 			}
 		}

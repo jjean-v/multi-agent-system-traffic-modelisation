@@ -83,6 +83,10 @@ func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 
+func (b *BaseAgent) SetMaxSpeed(maxSpeed float32) {
+	b.maxSpeed = maxSpeed
+}
+
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary.ListToStack(travel)
 }

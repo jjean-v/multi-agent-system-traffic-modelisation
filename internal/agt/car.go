@@ -44,7 +44,7 @@ type Car struct {
 func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Car {
 	c := Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: CarInitializing}
 	c.hitbox = 22
-	c.maxSpeed = 80
+	c.maxSpeed = 40
 	c.maxForce = 120
 	return &c
 }
@@ -61,8 +61,7 @@ func (c *Car) Percept() {
 
 func (c *Car) Deliberate() {
 	if c.goal == nil { // L'agent n'a rien à faire ou il est arrivé
-		//c.speed = c.speed.Sub(c.speed) // Je ne pense pas il faut la mettre à 0 de cette manière car sinon il ne regarde plus dans la même direction
-
+		c.memory.nextPos = c.pos
 	} else if c.goal != nil && c.itinary.IsEmpty() { // Il a un objectif mais pas encore l'itinéraire
 		log.Println("I have a goal but no itinary")
 		c.memory.nextPos = c.pos
@@ -139,7 +138,7 @@ func (c *Car) computeCorrectionv2(nextPos graph.Vec2f) graph.Vec2f {
 		minDist := float32(c.hitbox + a.GetHitbox())
 		diff := nextPos.Sub(a.GetPos())
 
-		if diff.GetLengthSquared() < 2*minDist*minDist {
+		if diff.GetLengthSquared() < 4*minDist*minDist {
 
 			/*
 				pushDir, err := diff.GetNormalized()
@@ -151,9 +150,13 @@ func (c *Car) computeCorrectionv2(nextPos graph.Vec2f) graph.Vec2f {
 				overlap := minDist - diff.GetLength()
 				correction = correction.Add(pushDir.Scale(overlap))
 			*/
-			if diff.GetLengthSquared() < minDist*minDist { // Collision
-				c.speed = c.speed.Sub(c.speed)
+
+			if diff.GetLengthSquared() <= minDist*minDist { // Collision
 				c.state = Crash
+				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
+				c.speed = c.speed.Sub(c.speed)
+
+				return correction
 			}
 
 			c.speed = c.speed.Scale(0.9) // On réduit la vitesse

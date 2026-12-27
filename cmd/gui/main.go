@@ -23,7 +23,7 @@ func main() {
 	carN2 := carGr.CreateNode(250, 200, 20)
 	carN3 := carGr.CreateNode(300, 300, 20)
 	carN4 := carGr.CreateNode(100, 400, 20)
-	carN5 := carGr.CreateNode(500, 400, 5)
+	carN5 := carGr.CreateNode(500, 400, 20)
 	carN6 := carGr.CreateNode(700, 700, 20)
 
 	pedestrianGr := graph.NewGraph()
@@ -73,7 +73,7 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	carFov := utils.NewFieldOfVision(200, 50)
+	carFov := utils.NewFieldOfVision(200, 35)
 	pedestrianFov := utils.NewFieldOfVision(20, 80)
 
 	var cars []*agt.Car
@@ -84,7 +84,7 @@ func main() {
 
 	car1 := agt.NewCar(1, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
 	car2 := agt.NewCar(2, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
-	car3 := agt.NewCar(3, carN5.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
+	car3 := agt.NewCar(3, carN5.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
 	car4 := agt.NewCar(4, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
 
 	cars = append(cars, car1)
@@ -102,6 +102,8 @@ func main() {
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
 
 	car4.SetGoal(carN6)
+	car3.SetGoal(carN6)
+	car3.SetMaxSpeed(10)
 
 	// Instancation Env
 
@@ -114,18 +116,24 @@ func main() {
 	env.NewEnvMicroService(e, in).Start()
 
 	// Simu
+	var simu []agt.Agent
+	simu = append(simu, car3)
+	simu = append(simu, car4)
 
 	go func() {
 		time.Sleep(2 * time.Second)
 
 		for range 1500 {
+			for _, a := range simu {
 
-			car4.Percept()
-			car4.Deliberate()
-			car4.Act()
-			fmt.Print(car4)
-			time.Sleep(20 * time.Millisecond)
+				a.Percept()
+				a.Deliberate()
+				a.Act()
+				fmt.Print(a)
+				time.Sleep(10 * time.Millisecond)
+			}
 		}
+
 	}()
 
 	// Start of the game

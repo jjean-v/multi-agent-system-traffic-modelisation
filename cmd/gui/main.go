@@ -3,8 +3,11 @@ package main
 import (
 	"fmt"
 	"log"
+	"project/internal/com"
+	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/gui"
+	"time"
 
 	"project/internal/agt"
 	"project/internal/utils"
@@ -20,7 +23,8 @@ func main() {
 	carN2 := carGr.CreateNode(250, 200, 20)
 	carN3 := carGr.CreateNode(300, 300, 20)
 	carN4 := carGr.CreateNode(400, 400, 20)
-	carN5 := carGr.CreateNode(500, 400, 20)
+	carN5 := carGr.CreateNode(500, 400, 5)
+	carN6 := carGr.CreateNode(700, 700, 20)
 
 	pedestrianGr := graph.NewGraph()
 	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
@@ -35,6 +39,7 @@ func main() {
 	carGr.AddConnection(carN4.GetId(), carN5.GetId())
 	carGr.AddConnection(carN3.GetId(), carN5.GetId())
 	carGr.AddConnection(carN5.GetId(), carN2.GetId())
+	carGr.AddConnection(carN5.GetId(), carN6.GetId())
 
 	pedestrianGr.AddConnection(pedestrianN1.GetId(), pedestrianN2.GetId())
 	pedestrianGr.AddConnection(pedestrianN2.GetId(), pedestrianN3.GetId())
@@ -63,41 +68,6 @@ func main() {
 		}
 	}
 
-	// Create Profile
-	prudent := &graph.Profile{Lambda: 30}
-	direct := &graph.Profile{Lambda: 1}
-
-	// Launch A* algorithm
-	carChemin1, _, _ := graph.FindPath(carN1, carN5, prudent)
-	carChemin2, _, _ := graph.FindPath(carN1, carN5, direct)
-	pedChemin1, _, _ := graph.FindPath(pedestrianN1, pedestrianN5, prudent)
-	pedChemin2, _, _ := graph.FindPath(pedestrianN1, pedestrianN5, direct)
-
-	//Print Result
-	fmt.Println("Chemin Safe (Car)")
-	for _, node := range carChemin1 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin dangereux (Car)")
-	for _, node := range carChemin2 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin Safe (Pedestrian)")
-	for _, node := range pedChemin1 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin dangereux (Pedestrian)")
-	for _, node := range pedChemin2 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
 	//Gui Interface
 
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
@@ -108,15 +78,57 @@ func main() {
 
 	var cars []*agt.Car
 	var pedestrians []*agt.Pedestrian
+	var agents []agt.Agent
 
-	cars = append(cars, agt.NewCar(0, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	in := make(chan com.EnvRequest)
+
+	car1 := agt.NewCar(1, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
+	car2 := agt.NewCar(2, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
+	car3 := agt.NewCar(3, carN5.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
+	car4 := agt.NewCar(4, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
+
+	cars = append(cars, car1)
+	cars = append(cars, car2)
+	cars = append(cars, car3)
+	cars = append(cars, car4)
+
+	agents = append(agents, car1)
+	agents = append(agents, car2)
+	agents = append(agents, car3)
+	agents = append(agents, car4)
 
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+
+	car4.SetGoal(carN6)
+
+	// Instancation Env
+
+	e, err := env.NewEnvironment(graph.NewVec2f(1000, 1000), agents, nil, nil, &carGr, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	e.Init()
+
+	env.NewEnvMicroService(e, in).Start()
+
+	// Simu
+
+	go func() {
+		time.Sleep(2 * time.Second)
+
+		for range 1500 {
+
+			car4.Percept()
+			car4.Deliberate()
+			car4.Act()
+			fmt.Print(car4)
+			time.Sleep(20 * time.Millisecond)
+		}
+	}()
+
+	// Start of the game
 
 	game := gui.NewGame(&carGr, &pedestrianGr, cars, pedestrians)
 

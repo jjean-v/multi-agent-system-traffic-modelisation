@@ -103,8 +103,8 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	carFov := utils.NewFieldOfVision(3, 35)
-	pedestrianFov := utils.NewFieldOfVision(3, 35)
+	carFov := utils.NewFieldOfVision(100, 35)
+	pedestrianFov := utils.NewFieldOfVision(100, 35)
 
 	var cars []*agt.Car
 	var pedestrians []*agt.Pedestrian
@@ -114,9 +114,9 @@ func main() {
 	cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
 	cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
 
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
 
 	game := gui.NewGame(&carGr, &pedestrianGr, cars, pedestrians)
 

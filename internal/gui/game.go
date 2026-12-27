@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"project/internal/agt"
 	"project/internal/graph"
@@ -59,19 +60,23 @@ const (
 )
 
 var (
-	buttonColor                = color.RGBA{70, 70, 70, 255}    //gris foncé
-	buttonColorHover           = color.RGBA{100, 100, 100, 255} //gris clair
-	backgroundColor            = color.RGBA{40, 40, 40, 255}    //gris anthracite
-	carNodeColor               = color.RGBA{70, 130, 220, 255}  //bleu
+	buttonColor                = color.RGBA{70, 70, 70, 255}
+	buttonColorHover           = color.RGBA{100, 100, 100, 255}
+	backgroundColor            = color.RGBA{40, 40, 40, 255}
+	carNodeColor               = color.RGBA{70, 130, 220, 255}
 	pedestrianNodeColor        = color.RGBA{150, 100, 150, 255}
-	carNodePreviewColor        = color.RGBA{90, 150, 250, 75}   //bleu clair transparent
-	pedestrianNodePreviewColor = color.RGBA{170, 120, 170, 75}  //bleu clair transparent
-	nodeSelectedColor          = color.RGBA{120, 170, 255, 150} //bleu clair
-	carArcColor                = color.RGBA{255, 100, 100, 255} //rouge
+	carNodePreviewColor        = color.RGBA{90, 150, 250, 75}
+	pedestrianNodePreviewColor = color.RGBA{170, 120, 170, 75}
+	nodeSelectedColor          = color.RGBA{120, 170, 255, 150}
+	carArcColor                = color.RGBA{255, 100, 100, 255}
 	pedestrianArcColor         = color.RGBA{150, 150, 100, 255}
-	arcPreviewColor            = color.RGBA{200, 130, 130, 255} //rouge pale
-	hoveredNodeColor           = color.RGBA{200, 80, 200, 150}  //violet
+	arcPreviewColor            = color.RGBA{200, 130, 130, 255}
+	hoveredNodeColor           = color.RGBA{200, 80, 200, 150}
 	confirmBoxColor            = color.RGBA{55, 55, 55, 255}
+	carHitboxColor             = color.RGBA{100, 180, 120, 255}
+	carFovColor                = color.RGBA{60, 100, 80, 255}
+	pedestrianHitboxColor      = color.RGBA{160, 210, 190, 255}
+	pedestrianFovColor         = color.RGBA{160, 200, 180, 255}
 )
 
 type fileSave struct {
@@ -121,6 +126,7 @@ type Game struct {
 	createArc             bool
 	deleteMode            bool
 	carGraphMode          bool
+	showDebug             bool
 	nodeStart             *graph.Node
 	nodeSelected          *graph.Node
 	arcSelected           *graph.Arc
@@ -278,6 +284,9 @@ func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
 }
 
 func (g *Game) Update() error {
+	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
+		g.showDebug = !g.showDebug
+	}
 	if g.confirmAction != nil {
 		g.confirmDeleteButton.Update()
 		g.cancelDeleteButton.Update()
@@ -314,6 +323,16 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	}
 	for _, pedestrianSprite := range g.pedestrians {
 		drawPedestrian(screen, pedestrianSprite.img, pedestrianSprite.pedestrian.GetPos(), pedestrianSprite.pedestrian.GetSpeed())
+	}
+	if g.showDebug {
+		for _, c := range g.cars {
+			drawCarHitbox(screen, c.car)
+			drawCarFov(screen, c.car)
+		}
+		for _, p := range g.pedestrians {
+			drawPedestrianHitbox(screen, p.pedestrian)
+			drawPedestrianFov(screen, p.pedestrian)
+		}
 	}
 
 	if g.creativeMode {

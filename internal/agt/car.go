@@ -3,6 +3,8 @@ package agt
 import (
 	"fmt"
 	"log"
+	"math"
+	"math/rand/v2"
 	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/utils"
@@ -41,8 +43,8 @@ type Car struct {
 
 func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Car {
 	c := Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: CarInitializing}
-	c.hitbox = 5
-	c.maxSpeed = 60
+	c.hitbox = 22
+	c.maxSpeed = 80
 	c.maxForce = 120
 	return &c
 }
@@ -66,16 +68,6 @@ func (c *Car) Deliberate() {
 		c.memory.nextPos = c.pos
 		envResp := c.askEnv(com.GET_ClosestCarNode)
 
-		/*
-			out := make(chan com.EnvResponse)
-			request := com.NewEnvRequest(1, com.GET_ClosestCarNode, out, com.NewBaseAgentSummary(c.id, c.pos, c.speed, c.fieldOfVision))
-			log.Println("envoi demande micro service")
-
-			c.envChan <- *request
-			envResp := <-out
-		*/
-		log.Println("Réponse reçue")
-
 		if envResp.Type != com.ClosestCarNode {
 			log.Println("Car :", c.id, "unexpected response type for get closest car Node")
 			return
@@ -97,6 +89,9 @@ func (c *Car) Deliberate() {
 		}
 	} else if !c.itinary.IsEmpty() {
 		nextPos := c.computeNextPosition()
+		correction := c.computeCorrectionv2(nextPos)
+
+		nextPos = nextPos.Add(correction)
 		c.memory.nextPos = nextPos
 	}
 
@@ -109,4 +104,70 @@ func (c *Car) Act() {
 
 func (c *Car) String() string {
 	return fmt.Sprintf("Car[%s, state: %s]\r", c.BaseAgent.String(), c.state)
+}
+
+func (p *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
+	correction := graph.NewVec2f(0, 0)
+
+	for _, a := range p.memory.agentsISee {
+		minDist := float32(p.hitbox + a.GetHitbox())
+		diff := nextPos.Sub(a.GetPos())
+
+		if diff.GetLengthSquared() >= minDist*minDist {
+			continue
+		}
+
+		pushDir, err := diff.GetNormalized()
+		if err != nil {
+			angle := rand.Float64() * 2 * math.Pi
+			pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
+		}
+
+		overlap := minDist - diff.GetLength()
+		correction = correction.Add(pushDir.Scale(overlap))
+	}
+
+	return correction
+}
+
+func (c *Car) computeCorrectionv2(nextPos graph.Vec2f) graph.Vec2f {
+	dt := float32(1.0 / 30.0) // a changer mais je sais pas encire ou le mettre
+
+	correction := graph.NewVec2f(0, 0)
+
+	for _, a := range c.memory.agentsISee {
+		minDist := float32(c.hitbox + a.GetHitbox())
+		diff := nextPos.Sub(a.GetPos())
+
+		if diff.GetLengthSquared() < 2*minDist*minDist {
+
+			/*
+				pushDir, err := diff.GetNormalized()
+				if err != nil {
+					angle := rand.Float64() * 2 * math.Pi
+					pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
+				}
+
+				overlap := minDist - diff.GetLength()
+				correction = correction.Add(pushDir.Scale(overlap))
+			*/
+			if diff.GetLengthSquared() < minDist*minDist { // Collision
+				c.speed = c.speed.Sub(c.speed)
+				c.state = Crash
+			}
+
+			c.speed = c.speed.Scale(0.9) // On réduit la vitesse
+
+			if c.speed.GetLength() < 10 { // La voiture avance assez lentement pour pouvoir s'arrêter
+				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
+			} else {
+				correction = c.speed.Scale(0.5).Scale(-dt) // Freinage: 0,5 est choisi arbitrairement, à fine tuner
+			}
+
+			return correction
+		}
+
+	}
+
+	return correction
 }

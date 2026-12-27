@@ -16,7 +16,7 @@ var right = graph.NewVec2f(1, 0) // l'agent 0 regarde vers la droite
 
 var agents = []agt.Agent{
 	agt.NewPedestrian(0, graph.NewVec2f(50, 50), right, fov, nil), // l'agent testé
-	agt.NewPedestrian(1, graph.NewVec2f(55, 50), right, fov, nil), // devant, proche
+	agt.NewPedestrian(1, graph.NewVec2f(67, 50), right, fov, nil), // devant, proche
 	agt.NewPedestrian(2, graph.NewVec2f(45, 50), right, fov, nil), // derrière, proche
 	agt.NewPedestrian(3, graph.NewVec2f(90, 90), right, fov, nil), // loin
 }

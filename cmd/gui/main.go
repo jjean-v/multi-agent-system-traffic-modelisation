@@ -22,7 +22,7 @@ func main() {
 	carN1 := carGr.CreateNode(100, 200, 20)
 	carN2 := carGr.CreateNode(250, 200, 20)
 	carN3 := carGr.CreateNode(300, 300, 20)
-	carN4 := carGr.CreateNode(400, 400, 20)
+	carN4 := carGr.CreateNode(100, 400, 20)
 	carN5 := carGr.CreateNode(500, 400, 5)
 	carN6 := carGr.CreateNode(700, 700, 20)
 
@@ -73,8 +73,8 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	carFov := utils.NewFieldOfVision(100, 35)
-	pedestrianFov := utils.NewFieldOfVision(100, 35)
+	carFov := utils.NewFieldOfVision(200, 50)
+	pedestrianFov := utils.NewFieldOfVision(20, 80)
 
 	var cars []*agt.Car
 	var pedestrians []*agt.Pedestrian

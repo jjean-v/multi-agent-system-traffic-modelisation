@@ -25,6 +25,7 @@ func main() {
 	carN4 := carGr.CreateNode(100, 400, 20)
 	carN5 := carGr.CreateNode(500, 400, 20)
 	carN6 := carGr.CreateNode(700, 700, 20)
+	carN7 := carGr.CreateNode(600, 600, 20)
 
 	pedestrianGr := graph.NewGraph()
 	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
@@ -39,7 +40,8 @@ func main() {
 	carGr.AddConnection(carN4.GetId(), carN5.GetId())
 	carGr.AddConnection(carN3.GetId(), carN5.GetId())
 	carGr.AddConnection(carN5.GetId(), carN2.GetId())
-	carGr.AddConnection(carN5.GetId(), carN6.GetId())
+	carGr.AddConnection(carN5.GetId(), carN7.GetId())
+	carGr.AddConnection(carN7.GetId(), carN6.GetId())
 
 	pedestrianGr.AddConnection(pedestrianN1.GetId(), pedestrianN2.GetId())
 	pedestrianGr.AddConnection(pedestrianN2.GetId(), pedestrianN3.GetId())
@@ -103,11 +105,11 @@ func main() {
 
 	car4.SetGoal(carN6)
 	car3.SetGoal(carN6)
-	car3.SetMaxSpeed(10)
+	car3.SetMaxSpeed(15)
 
 	// Instancation Env
 
-	e, err := env.NewEnvironment(graph.NewVec2f(1000, 1000), agents, nil, nil, &carGr, nil)
+	e, err := env.NewEnvironment(graph.NewVec2f(1280, 1280), agents, nil, nil, &carGr, nil)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -123,13 +125,15 @@ func main() {
 	go func() {
 		time.Sleep(2 * time.Second)
 
-		for range 1500 {
+		for range 2000 {
 			for _, a := range simu {
 
 				a.Percept()
 				a.Deliberate()
 				a.Act()
-				fmt.Print(a)
+				if a.GetId() == 4 {
+					fmt.Print(a)
+				}
 				time.Sleep(10 * time.Millisecond)
 			}
 		}

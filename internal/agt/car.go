@@ -60,6 +60,11 @@ func (c *Car) Percept() {
 }
 
 func (c *Car) Deliberate() {
+	if c.state == Crash {
+		c.memory.nextPos = c.pos
+		return
+	}
+
 	if c.goal == nil { // L'agent n'a rien à faire ou il est arrivé
 		c.memory.nextPos = c.pos
 	} else if c.goal != nil && c.itinary.IsEmpty() { // Il a un objectif mais pas encore l'itinéraire
@@ -83,15 +88,19 @@ func (c *Car) Deliberate() {
 			log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
 		} else {
 			c.SetItinary(path)
-			log.Println("site itinary:", c.itinary.Size())
+			log.Println("size itinary:", c.itinary.Size())
 			return
 		}
 	} else if !c.itinary.IsEmpty() {
 		nextPos := c.computeNextPosition()
-		correction := c.computeCorrectionv2(nextPos)
+		correction := c.computeCorrection(nextPos)
 
 		nextPos = nextPos.Add(correction)
 		c.memory.nextPos = nextPos
+		if c.itinary.IsEmpty() { // Il a atteint l'objectif
+			c.goal = nil // Surement le faire disparaitre
+
+		}
 	}
 
 }
@@ -105,57 +114,20 @@ func (c *Car) String() string {
 	return fmt.Sprintf("Car[%s, state: %s]\r", c.BaseAgent.String(), c.state)
 }
 
-func (p *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
-	correction := graph.NewVec2f(0, 0)
-
-	for _, a := range p.memory.agentsISee {
-		minDist := float32(p.hitbox + a.GetHitbox())
-		diff := nextPos.Sub(a.GetPos())
-
-		if diff.GetLengthSquared() >= minDist*minDist {
-			continue
-		}
-
-		pushDir, err := diff.GetNormalized()
-		if err != nil {
-			angle := rand.Float64() * 2 * math.Pi
-			pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
-		}
-
-		overlap := minDist - diff.GetLength()
-		correction = correction.Add(pushDir.Scale(overlap))
-	}
-
-	return correction
-}
-
-func (c *Car) computeCorrectionv2(nextPos graph.Vec2f) graph.Vec2f {
-	dt := float32(1.0 / 30.0) // a changer mais je sais pas encire ou le mettre
-
+func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 	correction := graph.NewVec2f(0, 0)
 
 	for _, a := range c.memory.agentsISee {
 		minDist := float32(c.hitbox + a.GetHitbox())
 		diff := nextPos.Sub(a.GetPos())
 
-		if diff.GetLengthSquared() < 4*minDist*minDist {
-
-			/*
-				pushDir, err := diff.GetNormalized()
-				if err != nil {
-					angle := rand.Float64() * 2 * math.Pi
-					pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
-				}
-
-				overlap := minDist - diff.GetLength()
-				correction = correction.Add(pushDir.Scale(overlap))
-			*/
+		if diff.GetLengthSquared() < 3*minDist*minDist {
 
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision
 				c.state = Crash
 				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
-				c.speed = c.speed.Sub(c.speed)
-
+				angle := rand.Float64() * 2 * math.Pi          // angle aléatoire que va prendre la voiture
+				c.speed = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
 				return correction
 			}
 
@@ -163,10 +135,7 @@ func (c *Car) computeCorrectionv2(nextPos graph.Vec2f) graph.Vec2f {
 
 			if c.speed.GetLength() < 10 { // La voiture avance assez lentement pour pouvoir s'arrêter
 				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
-			} else {
-				correction = c.speed.Scale(0.5).Scale(-dt) // Freinage: 0,5 est choisi arbitrairement, à fine tuner
 			}
-
 			return correction
 		}
 

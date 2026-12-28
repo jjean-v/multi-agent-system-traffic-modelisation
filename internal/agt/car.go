@@ -68,29 +68,9 @@ func (c *Car) Deliberate() {
 	if c.goal == nil { // L'agent n'a rien à faire ou il est arrivé
 		c.memory.nextPos = c.pos
 	} else if c.goal != nil && c.itinary.IsEmpty() { // Il a un objectif mais pas encore l'itinéraire
-		log.Println("I have a goal but no itinary")
 		c.memory.nextPos = c.pos
-		envResp := c.askEnv(com.GET_ClosestCarNode)
-
-		if envResp.Type != com.ClosestCarNode {
-			log.Println("Car :", c.id, "unexpected response type for get closest car Node")
-			return
-		}
-
-		node_depart, ok := envResp.Data.(*graph.Node)
-		if !ok {
-			log.Println("Car :", c.id, "can't access to it's closest node")
-			return
-		}
-
-		path, _, find := graph.FindPath(node_depart, c.goal, prudent)
-		if !find {
-			log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
-		} else {
-			c.SetItinary(path)
-			log.Println("size itinary:", c.itinary.Size())
-			return
-		}
+		path := c.CreateItinary()
+		c.SetItinary(path)
 	} else if !c.itinary.IsEmpty() {
 		nextPos := c.computeNextPosition()
 		correction := c.computeCorrection(nextPos)
@@ -122,14 +102,11 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 		diff := nextPos.Sub(a.GetPos())
 
 		if diff.GetLengthSquared() < 3*minDist*minDist {
-
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision
-
 				return c.CarCrash(nextPos)
 			}
 
-			c.speed = c.speed.Scale(0.9) // On réduit la vitesse
-
+			c.speed = c.speed.Scale(0.9)  // On réduit la vitesse
 			if c.speed.GetLength() < 10 { // La voiture avance assez lentement pour pouvoir s'arrêter
 				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
 			}
@@ -147,4 +124,26 @@ func (c *Car) CarCrash(nextPos graph.Vec2f) graph.Vec2f {
 	angle := rand.Float64() * 2 * math.Pi           // angle aléatoire que va prendre la voiture
 	c.speed = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
 	return correction
+}
+
+func (c *Car) CreateItinary() []*graph.Node {
+
+	envResp := c.askEnv(com.GET_ClosestCarNode)
+	if envResp.Type != com.ClosestCarNode {
+		log.Println("Car :", c.id, "unexpected response type for get closest car Node")
+		return nil
+	}
+
+	node_depart, ok := envResp.Data.(*graph.Node)
+	if !ok {
+		log.Println("Car :", c.id, "can't access to it's closest node")
+		return nil
+	}
+
+	path, _, find := graph.FindPath(node_depart, c.goal, prudent)
+	if !find {
+		log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
+		return nil
+	}
+	return path
 }

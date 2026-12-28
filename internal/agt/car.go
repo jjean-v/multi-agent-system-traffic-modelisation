@@ -101,10 +101,6 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 	for _, a := range c.memory.agentsISee {
 		minDist := float32(c.hitbox + a.GetHitbox())
 		diff := nextPos.Sub(a.GetPos())
-		if c.GetId() == 3 {
-			log.Printf("\nAgent %d see agent: %d\n", c.GetId(), a.GetId())
-		}
-
 		if diff.GetLengthSquared() < 3*minDist*minDist {
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision
 				return c.CarCrash(nextPos)
@@ -117,9 +113,7 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 			}
 			return correction
 		}
-
 	}
-
 	return correction
 }
 

@@ -76,7 +76,7 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	carFov := utils.NewFieldOfVision(200, 35*math.Pi/180)
+	carFov := utils.NewFieldOfVision(200, 25*math.Pi/180)
 	pedestrianFov := utils.NewFieldOfVision(20, 80)
 
 	var cars []*agt.Car
@@ -107,9 +107,9 @@ func main() {
 	car4.SetGoal(carN6)
 	car3.SetGoal(carN6)
 	car2.SetGoal(carN6)
-	car3.SetMaxSpeed(20)
+	car3.SetMaxSpeed(30)
 	car2.SetMaxSpeed(30)
-	car4.SetMaxSpeed(40)
+	car4.SetMaxSpeed(60)
 
 	// Instancation Env
 

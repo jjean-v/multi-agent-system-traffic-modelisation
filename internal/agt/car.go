@@ -44,7 +44,7 @@ type Car struct {
 func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Car {
 	c := Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: CarInitializing}
 	c.hitbox = 22
-	c.maxSpeed = 40
+	c.maxSpeed = 80
 	c.maxForce = 120
 	return &c
 }
@@ -124,11 +124,8 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 		if diff.GetLengthSquared() < 3*minDist*minDist {
 
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision
-				c.state = Crash
-				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
-				angle := rand.Float64() * 2 * math.Pi          // angle aléatoire que va prendre la voiture
-				c.speed = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
-				return correction
+
+				return c.CarCrash(nextPos)
 			}
 
 			c.speed = c.speed.Scale(0.9) // On réduit la vitesse
@@ -141,5 +138,13 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 
 	}
 
+	return correction
+}
+
+func (c *Car) CarCrash(nextPos graph.Vec2f) graph.Vec2f {
+	c.state = Crash
+	correction := nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
+	angle := rand.Float64() * 2 * math.Pi           // angle aléatoire que va prendre la voiture
+	c.speed = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
 	return correction
 }

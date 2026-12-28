@@ -44,7 +44,7 @@ type Car struct {
 func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan (com.Message), envChan chan com.EnvRequest) *Car {
 	c := Car{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: CarInitializing}
 	c.hitbox = 22
-	c.maxSpeed = 80
+	c.maxSpeed = 40
 	c.maxForce = 120
 	return &c
 }
@@ -106,9 +106,10 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 				return c.CarCrash(nextPos)
 			}
 
-			c.speed = c.speed.Scale(0.9)  // On réduit la vitesse
-			if c.speed.GetLength() < 10 { // La voiture avance assez lentement pour pouvoir s'arrêter
+			c.CarBreak()
+			if c.speed.GetLength() < 15 && diff.GetLength() < 1.2*minDist { // La voiture avance assez lentement pour pouvoir s'arrêter, et elle est proche de la voiture de devant
 				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
+				c.state = CStop
 			}
 			return correction
 		}
@@ -124,6 +125,11 @@ func (c *Car) CarCrash(nextPos graph.Vec2f) graph.Vec2f {
 	angle := rand.Float64() * 2 * math.Pi           // angle aléatoire que va prendre la voiture
 	c.speed = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
 	return correction
+}
+
+func (c *Car) CarBreak() {
+	c.state = Breaking
+	c.speed = c.speed.Scale(0.9) // On réduit la vitesse
 }
 
 func (c *Car) CreateItinary() []*graph.Node {

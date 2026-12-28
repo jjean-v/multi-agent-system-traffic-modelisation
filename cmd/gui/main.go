@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"project/internal/com"
 	"project/internal/env"
 	"project/internal/graph"
@@ -21,11 +22,11 @@ func main() {
 	carGr := graph.NewGraph()
 	carN1 := carGr.CreateNode(100, 200, 20)
 	carN2 := carGr.CreateNode(250, 200, 20)
-	carN3 := carGr.CreateNode(300, 300, 20)
+	carN3 := carGr.CreateNode(350, 300, 20)
 	carN4 := carGr.CreateNode(100, 400, 20)
 	carN5 := carGr.CreateNode(500, 400, 20)
-	carN6 := carGr.CreateNode(700, 700, 20)
-	carN7 := carGr.CreateNode(600, 600, 20)
+	carN6 := carGr.CreateNode(900, 600, 20)
+	carN7 := carGr.CreateNode(500, 500, 20)
 
 	pedestrianGr := graph.NewGraph()
 	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
@@ -75,7 +76,7 @@ func main() {
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	carFov := utils.NewFieldOfVision(200, 35)
+	carFov := utils.NewFieldOfVision(200, 35*math.Pi/180)
 	pedestrianFov := utils.NewFieldOfVision(20, 80)
 
 	var cars []*agt.Car
@@ -85,7 +86,7 @@ func main() {
 	in := make(chan com.EnvRequest)
 
 	car1 := agt.NewCar(1, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
-	car2 := agt.NewCar(2, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil, nil)
+	car2 := agt.NewCar(2, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
 	car3 := agt.NewCar(3, carN5.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
 	car4 := agt.NewCar(4, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
 
@@ -105,11 +106,14 @@ func main() {
 
 	car4.SetGoal(carN6)
 	car3.SetGoal(carN6)
-	car3.SetMaxSpeed(15)
+	car2.SetGoal(carN6)
+	car3.SetMaxSpeed(20)
+	car2.SetMaxSpeed(30)
+	car4.SetMaxSpeed(40)
 
 	// Instancation Env
 
-	e, err := env.NewEnvironment(graph.NewVec2f(1280, 1280), agents, nil, nil, &carGr, nil)
+	e, err := env.NewEnvironment(graph.NewVec2f(4000, 4000), agents, nil, nil, &carGr, nil)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -119,6 +123,7 @@ func main() {
 
 	// Simu
 	var simu []agt.Agent
+	simu = append(simu, car2)
 	simu = append(simu, car3)
 	simu = append(simu, car4)
 
@@ -131,9 +136,7 @@ func main() {
 				a.Percept()
 				a.Deliberate()
 				a.Act()
-				if a.GetId() == 4 {
-					fmt.Print(a)
-				}
+				fmt.Print(a)
 				time.Sleep(10 * time.Millisecond)
 			}
 		}

@@ -46,6 +46,7 @@ func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan 
 	c.hitbox = 22
 	c.maxSpeed = 40
 	c.maxForce = 120
+	c.confortZone = 0
 	return &c
 }
 
@@ -100,6 +101,9 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 	for _, a := range c.memory.agentsISee {
 		minDist := float32(c.hitbox + a.GetHitbox())
 		diff := nextPos.Sub(a.GetPos())
+		if c.GetId() == 3 {
+			log.Printf("\nAgent %d see agent: %d\n", c.GetId(), a.GetId())
+		}
 
 		if diff.GetLengthSquared() < 3*minDist*minDist {
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision

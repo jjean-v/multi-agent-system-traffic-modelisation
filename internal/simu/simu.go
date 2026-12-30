@@ -2,13 +2,17 @@ package simu
 
 import (
 	"encoding/json"
+	"math"
+	"math/rand/v2"
 	"os"
 	"project/internal/agt"
 	"project/internal/com"
 	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/obj"
+	"project/internal/utils"
 	"slices"
+	"time"
 )
 
 const DefaultRoundaboutPath = "assets/roundabout_4way.json"
@@ -25,6 +29,9 @@ type Simulation struct {
 	agents          []agt.Agent
 	nextAgentID     int
 	env             *env.Environment
+	running         bool
+	lastTick        time.Time
+	stopChan        chan struct{}
 }
 
 func NewSimulation() *Simulation {
@@ -227,7 +234,7 @@ func (s *Simulation) AddRoundabout(schema []byte, pos graph.Vec2f) (*obj.Roundab
 	return rb, nil
 }
 
-// AddRoundaboutFromFile charge un rond-point depuis un fichier JSON et l'ajoute Ã  la simulation.
+// AddRoundaboutFromFile charge un rond-point depuis un fichier JSON et l'ajoute à la simulation.
 func (s *Simulation) AddRoundaboutFromFile(path string, pos graph.Vec2f) (*obj.Roundabout, error) {
 	schema, err := os.ReadFile(path)
 	if err != nil {
@@ -236,7 +243,7 @@ func (s *Simulation) AddRoundaboutFromFile(path string, pos graph.Vec2f) (*obj.R
 	return s.AddRoundabout(schema, pos)
 }
 
-// AddDefaultRoundabout ajoute le rond-point 4 voies par dÃ©faut pour simplifier l'appel depuis la GUI.
+// AddDefaultRoundabout ajoute le rond-point 4 voies par défaut pour simplifier l'appel depuis la GUI.
 func (s *Simulation) AddDefaultRoundabout(pos graph.Vec2f) (*obj.Roundabout, error) {
 	return s.AddRoundaboutFromFile(DefaultRoundaboutPath, pos)
 }
@@ -333,3 +340,139 @@ func (s *Simulation) MoveRoundabout(rb *obj.Roundabout, newPos graph.Vec2f) bool
 	return true
 }
 
+func nodesToSlice(g *graph.Graph) []*graph.Node {
+	if g == nil {
+		return nil
+	}
+	nodes := make([]*graph.Node, 0, len(g.GetNodes()))
+	for _, n := range g.GetNodes() {
+		nodes = append(nodes, n)
+	}
+	return nodes
+}
+
+func pickStartAndGoal(nodes []*graph.Node) (*graph.Node, *graph.Node) {
+	if len(nodes) == 0 {
+		return nil, nil
+	}
+	start := nodes[rand.IntN(len(nodes))]
+	if len(nodes) == 1 {
+		return start, start
+	}
+	goal := nodes[rand.IntN(len(nodes))]
+	for goal.GetId() == start.GetId() {
+		goal = nodes[rand.IntN(len(nodes))]
+	}
+	return start, goal
+}
+
+// InitAgents crée les voitures et piétons sur leurs graphes respectifs,
+// avec une position de départ, un but et un itinéraire (si un chemin existe).
+func (s *Simulation) InitAgents(nbCars int, nbPedestrians int, envChan chan com.EnvRequest) {
+	carNodes := nodesToSlice(&s.graph)
+	carFov := utils.NewFieldOfVision(120, float32(math.Pi/3))
+	defaultProfile := &graph.Profile{Lambda: 1.0}
+
+	for i := 0; i < nbCars; i++ {
+		if len(carNodes) == 0 {
+			break
+		}
+		start, goal := pickStartAndGoal(carNodes)
+		car := agt.NewCar(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), carFov, nil)
+		s.nextAgentID++
+		car.SetGoal(goal)
+		if path, _, ok := graph.FindPath(start, goal, defaultProfile); ok {
+			car.SetItinary(path)
+		}
+		s.agents = append(s.agents, car)
+	}
+
+	pedNodes := nodesToSlice(s.pedestrianGraph)
+	pedFov := utils.NewFieldOfVision(60, float32(math.Pi/2))
+
+	for i := 0; i < nbPedestrians; i++ {
+		if len(pedNodes) == 0 {
+			break
+		}
+		start, goal := pickStartAndGoal(pedNodes)
+		ped := agt.NewPedestrian(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), pedFov, nil, envChan)
+		s.nextAgentID++
+		ped.SetGoal(goal)
+		if path, _, ok := graph.FindPath(start, goal, defaultProfile); ok {
+			ped.SetItinary(path)
+		}
+		s.agents = append(s.agents, ped)
+	}
+
+	s.SyncEnvironment()
+}
+
+// ComputeDeltaTime renvoie le temps écoulé (en secondes) depuis le dernier tick.
+func (s *Simulation) ComputeDeltaTime() float64 {
+	now := time.Now()
+	if s.lastTick.IsZero() {
+		s.lastTick = now
+		return 1.0 / 30.0
+	}
+	dt := now.Sub(s.lastTick).Seconds()
+	s.lastTick = now
+	if dt > 0.1 {
+		dt = 0.1
+	}
+	return dt
+}
+
+// Step exécute un pas de simulation avec le delta time dt.
+func (s *Simulation) Step(dt float64) {
+	s.Update(dt)
+	for _, a := range s.agents {
+		a.Percept()
+		a.Deliberate()
+		a.Act()
+	}
+	if s.env != nil {
+		s.env.UpdateAgentsGrid()
+	}
+}
+
+func (s *Simulation) IsRunning() bool {
+	return s.running
+}
+
+// Start lance la boucle de simulation dans une goroutine avec un ticker à `fps` images/seconde.
+func (s *Simulation) Start(fps int) {
+	if s.running {
+		return
+	}
+	if fps <= 0 {
+		fps = 30
+	}
+	s.running = true
+	s.lastTick = time.Now()
+	s.stopChan = make(chan struct{})
+	interval := time.Second / time.Duration(fps)
+
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-s.stopChan:
+				return
+			case <-ticker.C:
+				dt := s.ComputeDeltaTime()
+				s.Step(dt)
+			}
+		}
+	}()
+}
+
+// Stop arrête la boucle de simulation.
+func (s *Simulation) Stop() {
+	if !s.running {
+		return
+	}
+	s.running = false
+	close(s.stopChan)
+}

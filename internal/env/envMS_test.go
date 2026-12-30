@@ -155,6 +155,29 @@ func TestEnvMicroService(t *testing.T) {
 		t.Errorf("ClosestCarNode: attendu %v, got: %v", wantCar, carNode)
 	}
 
+	// --- Agent à la position (51, 50) avec rayon 5 : attendu agent 0 ---
+	clickNear := com.NewAgentAtSummary(graph.NewVec2f(51, 50), 5)
+	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickNear})
+	if resp.Type != com.AgentAt {
+		t.Errorf("AgentAt: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
+	}
+	foundAgent, ok := resp.Data.(agt.Agent)
+	if !ok || foundAgent == nil {
+		t.Errorf("AgentAt: attendu agent 0, got: %v", resp.Data)
+	} else if foundAgent.GetId() != 0 {
+		t.Errorf("AgentAt: attendu agent 0, got: %d", foundAgent.GetId())
+	}
+
+	// --- Aucun agent à la position (0, 0) avec rayon 5 : attendu nil ---
+	clickFar := com.NewAgentAtSummary(graph.NewVec2f(0, 0), 5)
+	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickFar})
+	if resp.Type != com.AgentAt {
+		t.Errorf("AgentAt (loin): mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
+	}
+	if resp.Data != nil {
+		t.Errorf("AgentAt (loin): attendu nil, got: %v", resp.Data)
+	}
+
 	// --- Summary invalide : attendu SummaryError ---
 	resp = ask(com.EnvRequest{Type: com.GET_AgentsAroundMe, Summary: "pas un summary"})
 	if resp.Type != com.SummaryError {

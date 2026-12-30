@@ -163,3 +163,33 @@ func (e *Environment) GetClosestPedestrianNode(agentPos graph.Vec2f) *graph.Node
 func (e *Environment) GetClosestCarNode(agentPos graph.Vec2f) *graph.Node {
 	return e.carGraph.IsThereNode(agentPos.GetX(), agentPos.GetY(), 100000000)
 }
+
+func (e *Environment) GetClosestAgent(vecPos graph.Vec2f) (agt.Agent, float32) {
+	var nearestAgent agt.Agent = nil
+	smallestDist := float32(math.Inf(1))
+
+	for _, cell := range e.agentsGrid.GetCellsAroundMe(vecPos) {
+		for _, i := range cell {
+			a := e.agents[i]
+			dist := a.GetPos().GetDistanceWith(vecPos)
+			if dist < smallestDist {
+				nearestAgent = a
+				smallestDist = dist
+			}
+		}
+	}
+
+	return nearestAgent, smallestDist
+}
+
+func (e *Environment) IsThereAgent(x float32, y float32, radius float32) agt.Agent {
+	vecPos := graph.NewVec2f(x, y)
+
+	closestAgent, dist := e.GetClosestAgent(vecPos)
+
+	if closestAgent != nil && dist <= radius {
+		return closestAgent
+	}
+
+	return nil
+}

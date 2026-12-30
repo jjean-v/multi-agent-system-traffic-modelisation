@@ -15,3 +15,12 @@ type BaseAgentSummary struct {
 func NewBaseAgentSummary(Id int, Pos, Speed graph.Vec2f, FieldOfVision utils.FieldOfVision) BaseAgentSummary {
 	return BaseAgentSummary{Id, Pos, Speed, FieldOfVision}
 }
+
+type AgentAtSummary struct {
+	Pos    graph.Vec2f
+	Radius float32
+}
+
+func NewAgentAtSummary(Pos graph.Vec2f, Radius float32) AgentAtSummary {
+	return AgentAtSummary{Pos, Radius}
+}

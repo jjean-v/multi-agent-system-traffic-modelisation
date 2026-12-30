@@ -16,6 +16,7 @@ const (
 	GET_ObjectsInMyFov
 	GET_ClosestPedestrianNode
 	GET_ClosestCarNode
+	GET_AgentAt
 )
 
 const (
@@ -25,6 +26,7 @@ const (
 	ObjectsInMyFov
 	ClosestPedestrianNode
 	ClosestCarNode
+	AgentAt
 	SummaryError
 	UnknownRequest
 )

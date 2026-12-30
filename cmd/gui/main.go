@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"log"
+	"project/internal/com"
+	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/gui"
 
@@ -108,18 +110,34 @@ func main() {
 
 	var cars []*agt.Car
 	var pedestrians []*agt.Pedestrian
+	in := make(chan com.EnvRequest)
 
-	cars = append(cars, agt.NewCar(0, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	car1 := agt.NewCar(1, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil)
+	car2 := agt.NewCar(2, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, in)
+	car3 := agt.NewCar(3, carN5.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
+	car4 := agt.NewCar(4, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil, in)
+
+	cars = append(cars, car1)
+	cars = append(cars, car2)
+	cars = append(cars, car3)
+	cars = append(cars, car4)
 
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(1, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(2, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	var agents []agt.Agent
+	agents = append(agents, car1)
+
+	e, err := env.NewEnvironment(graph.NewVec2f(4000, 4000), agents, nil, nil, &carGr, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	e.Init()
+
+	env.NewEnvMicroService(e, in).Start()
 
 	game := gui.NewGame(&carGr, &pedestrianGr, cars, pedestrians)
-
+	game.SetEnvChannel(in)
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)
 	}

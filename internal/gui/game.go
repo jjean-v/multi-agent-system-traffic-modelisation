@@ -1,13 +1,16 @@
 package gui
 
 import (
+	"fmt"
 	"image/color"
 	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"project/internal/agt"
+	"project/internal/com"
 	"project/internal/graph"
 )
 
@@ -132,6 +135,8 @@ type Game struct {
 	arcSelected           *graph.Arc
 	confirmAction         func()
 	confirmText           string
+	envIn                 chan com.EnvRequest
+	probeResult           string
 }
 
 func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
@@ -157,6 +162,28 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 		g.filesButtons = append(g.filesButtons, NewButton(ButtonGraphModeX, y, ButtonW, ButtonH, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
 	}
 	return g
+}
+
+func (g *Game) SetEnvChannel(in chan com.EnvRequest) {
+	g.envIn = in
+}
+
+func (g *Game) probeAgent() {
+	if g.envIn == nil || !inpututil.IsKeyJustPressed(ebiten.KeyT) {
+		return
+	}
+	x, y := ebiten.CursorPosition()
+	out := make(chan com.EnvResponse)
+
+	g.envIn <- com.EnvRequest{
+		Type:    com.GET_AgentAt,
+		Summary: com.AgentAtSummary{Pos: graph.NewVec2f(float32(x), float32(y)), Radius: 25},
+		Out:     out,
+	}
+	resp := <-out
+
+	g.probeResult = fmt.Sprintf("(%d, %d) -> %+v", x, y, resp)
+	fmt.Println(g.probeResult)
 }
 
 func (g *Game) AddCar(c *agt.Car) {
@@ -284,6 +311,7 @@ func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
 }
 
 func (g *Game) Update() error {
+	g.probeAgent()
 	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
 		g.showDebug = !g.showDebug
 	}
@@ -406,6 +434,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.confirmAction != nil {
 		g.drawConfirm(screen)
 	}
+	ebitenutil.DebugPrintAt(screen, g.probeResult, 10, ScreenH-20)
 }
 
 func (g *Game) Layout(W, H int) (int, int) {

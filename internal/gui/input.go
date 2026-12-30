@@ -20,7 +20,6 @@ func (g *Game) HandleEditInput() {
 	} else {
 		g.HandleNodeInput()
 	}
-
 }
 
 func (g *Game) HandleDeleteInput() {

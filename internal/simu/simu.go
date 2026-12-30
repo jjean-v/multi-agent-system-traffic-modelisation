@@ -2,6 +2,7 @@ package simu
 
 import (
 	"encoding/json"
+	"os"
 	"project/internal/agt"
 	"project/internal/com"
 	"project/internal/env"
@@ -10,26 +11,44 @@ import (
 	"slices"
 )
 
+const DefaultRoundaboutPath = "assets/roundabout_4way.json"
+
 type Updatable interface {
 	Update(dt float64)
 }
 
 type Simulation struct {
-	graph        graph.Graph
-	objects      []obj.Object
-	nextObjectID int
-	env          *env.Environment
+	graph           graph.Graph
+	pedestrianGraph *graph.Graph
+	objects         []obj.Object
+	nextObjectID    int
+	agents          []agt.Agent
+	nextAgentID     int
+	env             *env.Environment
 }
 
 func NewSimulation() *Simulation {
 	return &Simulation{
 		graph:   graph.NewGraph(),
 		objects: make([]obj.Object, 0),
+		agents:  make([]agt.Agent, 0),
 	}
 }
 
 func (s *Simulation) GetGraph() *graph.Graph {
 	return &s.graph
+}
+
+func (s *Simulation) SetPedestrianGraph(g *graph.Graph) {
+	s.pedestrianGraph = g
+}
+
+func (s *Simulation) GetPedestrianGraph() *graph.Graph {
+	return s.pedestrianGraph
+}
+
+func (s *Simulation) GetAgents() []agt.Agent {
+	return s.agents
 }
 
 func (s *Simulation) AttachEnvironment(e *env.Environment) {
@@ -47,6 +66,7 @@ func (s *Simulation) SyncEnvironment() {
 	}
 	s.env.SetCarGraph(&s.graph)
 	s.env.SetObjects(s.objects)
+	s.env.SetAgents(s.agents)
 }
 
 func (s *Simulation) CreateEnvironment(mapSize graph.Vec2f, agents []agt.Agent, pedestrianGraph *graph.Graph, in chan com.Message) (*env.Environment, error) {
@@ -207,6 +227,28 @@ func (s *Simulation) AddRoundabout(schema []byte, pos graph.Vec2f) (*obj.Roundab
 	return rb, nil
 }
 
+// AddRoundaboutFromFile charge un rond-point depuis un fichier JSON et l'ajoute Ã  la simulation.
+func (s *Simulation) AddRoundaboutFromFile(path string, pos graph.Vec2f) (*obj.Roundabout, error) {
+	schema, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return s.AddRoundabout(schema, pos)
+}
+
+// AddDefaultRoundabout ajoute le rond-point 4 voies par dÃ©faut pour simplifier l'appel depuis la GUI.
+func (s *Simulation) AddDefaultRoundabout(pos graph.Vec2f) (*obj.Roundabout, error) {
+	return s.AddRoundaboutFromFile(DefaultRoundaboutPath, pos)
+}
+
+func (s *Simulation) AddWall(pos graph.Vec2f, width float32, height float32) *obj.Wall {
+	wall := obj.NewWall(s.nextObjectID, pos, width, height)
+	s.nextObjectID++
+	s.objects = append(s.objects, wall)
+	s.SyncEnvironment()
+	return wall
+}
+
 func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *obj.RoadSign {
 	if s.graph.GetArcByID(arcID) == nil {
 		return nil
@@ -290,3 +332,4 @@ func (s *Simulation) MoveRoundabout(rb *obj.Roundabout, newPos graph.Vec2f) bool
 	s.SyncEnvironment()
 	return true
 }
+

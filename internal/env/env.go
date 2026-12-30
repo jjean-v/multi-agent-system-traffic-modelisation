@@ -77,6 +77,15 @@ func (e *Environment) GetObjects() []obj.Object {
 	return e.objects
 }
 
+func (e *Environment) SetAgents(agents []agt.Agent) {
+	e.agents = agents
+	e.UpdateAgentsGrid()
+}
+
+func (e *Environment) GetAgents() []agt.Agent {
+	return e.agents
+}
+
 func (e *Environment) SetCarGraph(carGraph *graph.Graph) {
 	e.carGraph = carGraph
 }

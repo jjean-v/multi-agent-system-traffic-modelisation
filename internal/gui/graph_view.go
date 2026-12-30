@@ -56,7 +56,6 @@ func drawArc(screen *ebiten.Image, a *graph.Arc, colorArc color.Color) {
 	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), left.GetX(), left.GetY(), 3, colorArc, true)
 	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
 	vector.StrokeLine(screen, left.GetX(), left.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
-
 }
 
 func drawNodePreview(screen *ebiten.Image, carGraphMode bool) {
@@ -66,26 +65,25 @@ func drawNodePreview(screen *ebiten.Image, carGraphMode bool) {
 	} else {
 		vector.FillCircle(screen, float32(mouseX), float32(mouseY), Radius, pedestrianNodePreviewColor, true)
 	}
-
 }
 
-func drawNodeSelected(screen *ebiten.Image, node *graph.Node) {
+func drawNodeSelected(screen *ebiten.Image, node *graph.Node, color color.Color) {
 	pos := node.GetPose()
 	x, y := pos.GetX(), pos.GetY()
 	r := float32(node.GetRadius())
-	vector.StrokeCircle(screen, x, y, r+1, 3, nodeSelectedColor, true)
+	vector.StrokeCircle(screen, x, y, r+1, 3, color, true)
 }
 
-func drawArcPreview(screen *ebiten.Image, start *graph.Node) {
+func drawArcPreview(screen *ebiten.Image, start *graph.Node, color color.Color) {
 	pos := start.GetPose()
 	x, y := pos.GetX(), pos.GetY()
-	drawNodeSelected(screen, start)
+	drawNodeSelected(screen, start, color)
 	mouseX, mouseY := ebiten.CursorPosition()
-	vector.StrokeLine(screen, x, y, float32(mouseX), float32(mouseY), 2, arcPreviewColor, true)
+	vector.StrokeLine(screen, x, y, float32(mouseX), float32(mouseY), 2, color, true)
 }
 
-func hoveredNode(screen *ebiten.Image, pos graph.Vec2f, r float32) {
-	vector.StrokeCircle(screen, pos.GetX(), pos.GetY(), r+1, 3, hoveredNodeColor, true)
+func hoveredNode(screen *ebiten.Image, pos graph.Vec2f, r float32, color color.Color) {
+	vector.StrokeCircle(screen, pos.GetX(), pos.GetY(), r+1, 3, color, true)
 }
 
 func selectedArc(screen *ebiten.Image, arc *graph.Arc, strokeWidth float32, color color.Color) {

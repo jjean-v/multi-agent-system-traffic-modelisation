@@ -54,23 +54,36 @@ const (
 )
 
 var (
-	buttonColor                = color.RGBA{70, 70, 70, 255}
-	buttonColorHover           = color.RGBA{100, 100, 100, 255}
-	backgroundColor            = color.RGBA{40, 40, 40, 255}
-	carNodeColor               = color.RGBA{70, 130, 220, 255}
-	pedestrianNodeColor        = color.RGBA{150, 100, 150, 255}
-	carNodePreviewColor        = color.RGBA{90, 150, 250, 75}
-	pedestrianNodePreviewColor = color.RGBA{170, 120, 170, 75}
-	nodeSelectedColor          = color.RGBA{120, 170, 255, 150}
-	carArcColor                = color.RGBA{255, 100, 100, 255}
-	pedestrianArcColor         = color.RGBA{150, 150, 100, 255}
-	arcPreviewColor            = color.RGBA{200, 130, 130, 255}
-	hoveredNodeColor           = color.RGBA{200, 80, 200, 150}
-	confirmBoxColor            = color.RGBA{55, 55, 55, 255}
-	carHitboxColor             = color.RGBA{100, 180, 120, 255}
-	carFovColor                = color.RGBA{60, 100, 80, 255}
-	pedestrianHitboxColor      = color.RGBA{160, 210, 190, 255}
-	pedestrianFovColor         = color.RGBA{160, 200, 180, 255}
+	//interface
+	buttonColor      = color.RGBA{164, 182, 168, 255}
+	buttonColorHover = color.RGBA{139, 162, 144, 255}
+	backgroundColor  = color.RGBA{222, 216, 204, 255}
+	confirmBoxColor  = color.RGBA{215, 223, 217, 255}
+
+	//nodes
+	carNodeColor         = color.RGBA{128, 171, 161, 255}
+	carNodePreviewColor  = color.RGBA{185, 208, 202, 255}
+	hoveredCarNodeColor  = color.RGBA{185, 208, 203, 150}
+	selectedCarNodeColor = color.RGBA{130, 171, 162, 150}
+
+	pedestrianNodeColor         = color.RGBA{202, 121, 81, 255}
+	pedestrianNodePreviewColor  = color.RGBA{217, 159, 130, 255}
+	hoveredPedestrianNodeColor  = color.RGBA{217, 159, 130, 150}
+	selectedPedestrianNodeColor = color.RGBA{195, 105, 60, 150}
+
+	//arcs
+	carArcColor                = color.RGBA{65, 98, 90, 255}
+	carArcPreviewColor         = color.RGBA{65, 98, 90, 255}
+	selectedCarArcColor        = color.RGBA{65, 98, 90, 200}
+	pedestrianArcColor         = color.RGBA{125, 67, 38, 255}
+	pedestrianArcPreviewColor  = color.RGBA{125, 67, 38, 255}
+	selectedPedestrianArcColor = color.RGBA{125, 67, 38, 200}
+
+	//agents
+	carHitboxColor        = color.RGBA{100, 180, 120, 255}
+	carFovColor           = color.RGBA{60, 100, 80, 255}
+	pedestrianHitboxColor = color.RGBA{160, 210, 190, 255}
+	pedestrianFovColor    = color.RGBA{160, 200, 180, 255}
 )
 
 type fileSave struct {
@@ -346,9 +359,17 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				arc = g.pedestrianGraph.IsThereArc(float32(mouseX), float32(mouseY), ThresholdArc)
 			}
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
 			} else if arc != nil {
-				selectedArc(screen, arc, 3, arcPreviewColor)
+				if g.carGraphMode {
+					selectedArc(screen, arc, 3, selectedCarArcColor)
+				} else {
+					selectedArc(screen, arc, 3, selectedPedestrianArcColor)
+				}
 			}
 		} else if g.createArc {
 			mouseX, mouseY := ebiten.CursorPosition()
@@ -359,10 +380,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
 			}
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
 			}
 			if g.nodeStart != nil {
-				drawArcPreview(screen, g.nodeStart)
+				if g.carGraphMode {
+					drawArcPreview(screen, g.nodeStart, carArcPreviewColor)
+				} else {
+					drawArcPreview(screen, g.nodeStart, pedestrianArcPreviewColor)
+				}
 			}
 		} else {
 			mouseX, mouseY := ebiten.CursorPosition()
@@ -374,17 +403,30 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
 			} else if g.menuState == menuHidden && !g.isButtonsHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
 				drawNodePreview(screen, g.carGraphMode)
 			}
 		}
 
 		if g.nodeSelected != nil {
-			drawNodeSelected(screen, g.nodeSelected)
+			if g.carGraphMode {
+				drawNodeSelected(screen, g.nodeSelected, selectedCarNodeColor)
+			} else {
+				drawNodeSelected(screen, g.nodeSelected, selectedPedestrianNodeColor)
+			}
 		}
+
 		if g.arcSelected != nil {
-			selectedArc(screen, g.arcSelected, 3, arcPreviewColor)
+			if g.carGraphMode {
+				selectedArc(screen, g.arcSelected, 3, carArcPreviewColor)
+			} else {
+				selectedArc(screen, g.arcSelected, 3, pedestrianArcPreviewColor)
+			}
 		}
 
 		if g.deleteMode {

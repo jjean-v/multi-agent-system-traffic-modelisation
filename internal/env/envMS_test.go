@@ -44,7 +44,6 @@ func TestEnvMicroService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.Init()
 
 	in := make(chan com.EnvRequest)
 	NewEnvMicroService(e, in).Start()
@@ -58,21 +57,16 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	me := msAgents[0]
-	s := com.BaseAgentSummary{
-		Id:            me.GetId(),
-		Pos:           me.GetPos(),
-		Speed:         me.GetSpeed(),
-		FieldOfVision: me.GetFieldOfVision(),
-	}
+	s := agt.NewBaseAgentSummary(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision())
 
 	// --- Agents autour de moi : attendu 1 et 2 ---
 	resp := ask(com.EnvRequest{Type: com.GET_AgentsAroundMe, Summary: s})
 	if resp.Type != com.AgentsAroundMe {
 		t.Errorf("AgentsAroundMe: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
 	}
-	agentAround, ok := resp.Data.([]agt.Agent)
+	agentAround, ok := resp.Data.([]agt.BaseAgentSummary)
 	if !ok {
-		t.Errorf("AgentsAroundMe: Data n'est pas un []agt.Agent, got: %T", resp.Data)
+		t.Errorf("AgentsAroundMe: Data n'est pas un []agt.BaseAgentSummary, got: %T", resp.Data)
 	} else if len(agentAround) != 2 {
 		t.Errorf("AgentsAroundMe: attendu 2 agents, got: %d", len(agentAround))
 	} else {
@@ -87,9 +81,9 @@ func TestEnvMicroService(t *testing.T) {
 	if resp.Type != com.AgentsInMyFov {
 		t.Errorf("AgentsInMyFov: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
 	}
-	agentISee, ok := resp.Data.([]agt.Agent)
+	agentISee, ok := resp.Data.([]agt.BaseAgentSummary)
 	if !ok {
-		t.Errorf("AgentsInMyFov: Data n'est pas un []agt.Agent, got: %T", resp.Data)
+		t.Errorf("AgentsInMyFov: Data n'est pas un []agt.BaseAgentSummary, got: %T", resp.Data)
 	} else if len(agentISee) != 1 {
 		t.Errorf("AgentsInMyFov: attendu 1 agent, got: %d", len(agentISee))
 	} else if agentISee[0].GetId() != 1 {

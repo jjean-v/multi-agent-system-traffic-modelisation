@@ -3,6 +3,8 @@ package simu
 import (
 	"os"
 	"path/filepath"
+	"project/internal/com"
+	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/obj"
 	"testing"
@@ -293,5 +295,92 @@ func TestSimulationEnvironmentSync(t *testing.T) {
 	}
 	if s.GetObjectByID(sign.GetId()) != nil {
 		t.Fatal("orphan sign should be removed from simulation")
+	}
+}
+
+func TestWallAndInitAndMicroService(t *testing.T) {
+	s := NewSimulation()
+	carGraph := s.GetGraph()
+	c1 := carGraph.CreateNode(10, 10, 15)
+	c2 := carGraph.CreateNode(110, 10, 15)
+	s.AddRoad(c1.GetId(), c2.GetId())
+
+	pedGraph := graph.NewGraph()
+	p1 := pedGraph.CreateNode(20, 20, 15)
+	p2 := pedGraph.CreateNode(120, 20, 15)
+	pedGraph.AddConnection(p1.GetId(), p2.GetId())
+	s.SetPedestrianGraph(&pedGraph)
+
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, &pedGraph, nil)
+	if err != nil {
+		t.Fatalf("CreateEnvironment failed: %v", err)
+	}
+
+	envIn := make(chan com.EnvRequest)
+	env.NewEnvMicroService(e, envIn).Start()
+
+	simuIn := make(chan com.SimuRequest)
+	NewSimuMicroService(s, simuIn).Start()
+
+	ask := func(reqType com.SimuRequestType, data any) com.SimuResponse {
+		out := make(chan com.SimuResponse)
+		simuIn <- *com.NewSimuRequest(reqType, out, data)
+		return <-out
+	}
+
+	// Ajout d'un mur invisible via le channel simu
+	resp := ask(com.SIMU_AddWall, com.AddWallParams{
+		Pos:    graph.NewVec2f(50, 50),
+		Width:  40,
+		Height: 20,
+	})
+	if resp.Type != com.SimuObjectCreated {
+		t.Fatalf("expected SimuObjectCreated for wall, got %v (%v)", resp.Type, resp.Data)
+	}
+	wall, ok := resp.Data.(*obj.Wall)
+	if !ok || !wall.Contains(graph.NewVec2f(55, 50)) || wall.Contains(graph.NewVec2f(100, 100)) {
+		t.Fatalf("unexpected wall behavior: %v", resp.Data)
+	}
+
+	// Ajout d'un rond-point depuis un fichier JSON
+	resp = ask(com.SIMU_AddRoundabout, com.AddRoundaboutParams{
+		Pos:  graph.NewVec2f(300, 300),
+		Path: "../../assets/roundabout_4way.json",
+	})
+	if resp.Type != com.SimuObjectCreated {
+		t.Fatalf("expected SimuObjectCreated for roundabout, got %v (%v)", resp.Type, resp.Data)
+	}
+
+	// Création des agents via le channel simu
+	resp = ask(com.SIMU_InitAgents, com.InitAgentsParams{
+		NbCars:        2,
+		NbPedestrians: 2,
+		EnvChan:       envIn,
+	})
+	if resp.Type != com.SimuOK {
+		t.Fatalf("expected SimuOK for InitAgents, got %v (%v)", resp.Type, resp.Data)
+	}
+	if len(s.GetAgents()) != 4 {
+		t.Fatalf("expected 4 agents, got %d", len(s.GetAgents()))
+	}
+
+	// Exécution d'un pas de simulation avec delta time
+	dt := s.ComputeDeltaTime()
+	if dt <= 0 {
+		t.Fatalf("expected positive dt, got %v", dt)
+	}
+	s.Step(dt)
+
+	// Sauvegarde/chargement du mur
+	savePath := filepath.Join(t.TempDir(), "wall_save.json")
+	if err := s.SaveToFile(savePath); err != nil {
+		t.Fatalf("SaveToFile failed: %v", err)
+	}
+	loaded, err := LoadFromFile(savePath)
+	if err != nil {
+		t.Fatalf("LoadFromFile failed: %v", err)
+	}
+	if len(loaded.GetObjectsByTag("Wall")) != 1 {
+		t.Fatalf("expected 1 wall after load, got %d", len(loaded.GetObjectsByTag("Wall")))
 	}
 }

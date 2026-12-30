@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	ScreenW              = 1280
-	ScreenH              = 720
+	ScreenW              = 1920
+	ScreenH              = 1080
 	LabelCreativeOn      = "Creative Mode : ON"
 	LabelCreativeOff     = "Creative Mode : OFF"
 	LabelCreateNode      = "Create Node Mode"
@@ -28,37 +28,51 @@ const (
 	LabelSaveGraph       = "Save Graph"
 	LabelLoadGraph       = "Load Graph"
 	ThresholdArc         = 10
-	Radius               = 20
-	SpaceBetweenButtons  = 40
-	ButtonX              = 10
-	ButtonGraphModeX     = 250
-	ButtonGraphModeY     = ButtonCreativeY
-	ButtonCreativeY      = 10
-	ButtonDeleteY        = ButtonCreativeY + SpaceBetweenButtons
-	ButtonCreateY        = ButtonDeleteY + SpaceBetweenButtons
-	ButtonDeleteGraphY   = ButtonCreateY
-	ButtonW              = 200
-	ButtonH              = 30
-	ButtonSaveY          = ButtonCreateY + SpaceBetweenButtons
-	ButtonLoadY          = ButtonSaveY + SpaceBetweenButtons
-	ConfirmBoxW          = 320
-	ConfirmBoxH          = 130
-	ConfirmBoxX          = (ScreenW - ConfirmBoxW) / 2
-	ConfirmBoxY          = (ScreenH - ConfirmBoxH) / 2
-	ButtonConfirmW       = 120
-	ButtonConfirmH       = 30
-	ButtonConfirmY       = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
-	ButtonConfirmYesX    = ConfirmBoxX + 25
-	ButtonConfirmNoX     = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
-	ButtonFileSpacing    = 35
+	Radius               = 25
+
+	ButtonW             = 150
+	ButtonH             = 40
+	SpaceBetweenButtons = 40
+	StepBetweenButtons  = ButtonW + SpaceBetweenButtons
+	ButtonY             = ScreenH - ButtonH - 20
+	ButtonX             = (ScreenW - (6*ButtonW + 5*SpaceBetweenButtons)) / 2
+	ButtonDeleteX       = ButtonX + StepBetweenButtons
+	ButtonCreateX       = ButtonX + 2*StepBetweenButtons
+	ButtonSaveX         = ButtonX + 3*StepBetweenButtons
+	ButtonLoadX         = ButtonX + 4*StepBetweenButtons
+	ButtonGraphModeX    = ButtonX + 5*StepBetweenButtons
+	ButtonGraphModeY    = ButtonY
+	ButtonCreativeY     = ButtonY
+	ButtonDeleteY       = ButtonY
+	ButtonCreateY       = ButtonY
+	ButtonDeleteGraphY  = ButtonY
+	ButtonSaveY         = ButtonY
+	ButtonLoadY         = ButtonY
+
+	ButtonFileSpacing = 40
+	FileBoxH          = 170
+	FileBoxX          = (ScreenW - ConfirmBoxW) / 2
+	FileBoxY          = (ScreenH - FileBoxH) / 2
+	FileMenuX         = (ScreenW - ButtonW) / 2
+	FileMenuY         = FileBoxY + 45
+
+	ConfirmBoxW       = 320
+	ConfirmBoxH       = 130
+	ConfirmBoxX       = (ScreenW - ConfirmBoxW) / 2
+	ConfirmBoxY       = (ScreenH - ConfirmBoxH) / 2
+	ButtonConfirmW    = 120
+	ButtonConfirmH    = 30
+	ButtonConfirmY    = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
+	ButtonConfirmYesX = ConfirmBoxX + 25
+	ButtonConfirmNoX  = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
 )
 
 var (
 	//interface
-	buttonColor      = color.RGBA{164, 182, 168, 255}
-	buttonColorHover = color.RGBA{139, 162, 144, 255}
+	buttonColor      = color.RGBA{139, 162, 144, 255}
+	buttonColorHover = color.RGBA{113, 142, 120, 255}
 	backgroundColor  = color.RGBA{222, 216, 204, 255}
-	confirmBoxColor  = color.RGBA{215, 223, 217, 255}
+	confirmBoxColor  = color.RGBA{93, 116, 98, 255}
 
 	//nodes
 	carNodeColor         = color.RGBA{128, 171, 161, 255}
@@ -150,18 +164,18 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 		g.AddPedestrian(pedestrian)
 	}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
-	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
-	g.deleteButton = NewButton(ButtonX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
+	g.createNodeorArcButton = NewButton(ButtonCreateX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
+	g.deleteButton = NewButton(ButtonDeleteX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
 	g.graphModeButton = NewButton(ButtonGraphModeX, ButtonGraphModeY, ButtonW, ButtonH, LabelCarGraph, func() { g.setGraphMode() }, buttonColor, buttonColorHover)
-	g.deleteGraphButton = NewButton(ButtonX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.askConfirm(LabelConfirmBox, g.deleteGraphFunc) }, buttonColor, buttonColorHover)
+	g.deleteGraphButton = NewButton(ButtonCreateX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.askConfirm(LabelConfirmBox, g.deleteGraphFunc) }, buttonColor, buttonColorHover)
 	g.confirmDeleteButton = NewButton(ButtonConfirmYesX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelConfirmDelete, func() { g.validateConfirm() }, buttonColor, buttonColorHover)
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.confirmAction = nil }, buttonColor, buttonColorHover)
-	g.saveButton = NewButton(ButtonX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
-	g.loadButton = NewButton(ButtonX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
+	g.saveButton = NewButton(ButtonSaveX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
+	g.loadButton = NewButton(ButtonLoadX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
 	for i, file := range filesSave {
 		path := file.path
-		y := float32(ButtonSaveY + i*ButtonFileSpacing)
-		g.filesButtons = append(g.filesButtons, NewButton(ButtonGraphModeX, y, ButtonW, ButtonH, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
+		y := float32(FileMenuY + i*ButtonFileSpacing)
+		g.filesButtons = append(g.filesButtons, NewButton(FileMenuX, y, ButtonW, ButtonH-10, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
 	}
 	return g
 }

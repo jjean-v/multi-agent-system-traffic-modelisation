@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -39,11 +40,33 @@ func drawArc(screen *ebiten.Image, a *graph.Arc, colorArc color.Color) {
 	posEnd := nextNode.GetPose()
 	xEnd, yEnd := posEnd.GetX(), posEnd.GetY()
 	vector.StrokeLine(screen, xStart, yStart, xEnd, yEnd, 3, colorArc, true)
+
+	dir, err := posEnd.Sub(posStart).GetNormalized()
+	if err != nil {
+		return
+	}
+
+	r := float32(nextNode.GetRadius())
+	tip := posEnd.Sub(dir.Scale(r))
+	base := tip.Sub(dir.Scale(14))
+	side := graph.NewVec2f(-dir.GetY(), dir.GetX()).Scale(7)
+	left := base.Add(side)
+	right := base.Sub(side)
+
+	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), left.GetX(), left.GetY(), 3, colorArc, true)
+	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
+	vector.StrokeLine(screen, left.GetX(), left.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
+
 }
 
-func drawNodePreview(screen *ebiten.Image) {
+func drawNodePreview(screen *ebiten.Image, carGraphMode bool) {
 	mouseX, mouseY := ebiten.CursorPosition()
-	vector.FillCircle(screen, float32(mouseX), float32(mouseY), Radius, nodePreviewColor, true)
+	if carGraphMode {
+		vector.FillCircle(screen, float32(mouseX), float32(mouseY), Radius, carNodePreviewColor, true)
+	} else {
+		vector.FillCircle(screen, float32(mouseX), float32(mouseY), Radius, pedestrianNodePreviewColor, true)
+	}
+
 }
 
 func drawNodeSelected(screen *ebiten.Image, node *graph.Node) {
@@ -74,11 +97,13 @@ func selectedArc(screen *ebiten.Image, arc *graph.Arc, strokeWidth float32, colo
 	vector.StrokeLine(screen, xFrom, yFrom, xNext, yNext, strokeWidth, color, true)
 }
 
-func (g *Game) drawDeleteGraphConfirm(screen *ebiten.Image) {
+func (g *Game) drawConfirm(screen *ebiten.Image) {
 	vector.FillRect(screen, ConfirmBoxX, ConfirmBoxY, ConfirmBoxW, ConfirmBoxH, confirmBoxColor, false)
-	tx := int(ConfirmBoxX+ConfirmBoxW/2) - len(LabelConfirmBox)*3
-	ty := int(ConfirmBoxY+ConfirmBoxH/4) - 8
-	ebitenutil.DebugPrintAt(screen, LabelConfirmBox, tx, ty)
+	for i, line := range strings.Split(g.confirmText, "\n") {
+		tx := ConfirmBoxX + ConfirmBoxW/2 - len(line)*3
+		ty := ConfirmBoxY + 20 + i*16
+		ebitenutil.DebugPrintAt(screen, line, tx, ty)
+	}
 	g.cancelDeleteButton.Draw(screen)
 	g.confirmDeleteButton.Draw(screen)
 }

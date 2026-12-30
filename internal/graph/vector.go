@@ -238,3 +238,11 @@ func absInt(a int) int {
 	}
 	return a
 }
+
+func ClampLength(v Vec2f, max float32) Vec2f {
+	l := v.GetLength()
+	if l > max && l > 0 {
+		return v.Scale(max / l)
+	}
+	return v
+}

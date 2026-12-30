@@ -17,7 +17,7 @@ func main() {
 	rule1 := graph.NewRule(30, graph.Yield, 3)
 	arc1 := graph.NewArc(100, &rule1, n1, n2)
 
-	pieton1 := agt.NewPedestrian(1, graph.NewVec2f(3, 4), graph.NewVec2f(1, 1), utils.NewFieldOfVision(3, 35), nil)
+	pieton1 := agt.NewPedestrian(1, graph.NewVec2f(3, 4), graph.NewVec2f(1, 1), utils.NewFieldOfVision(3, 35), nil, nil)
 	car1 := agt.NewCar(2, graph.NewVec2f(6, 8), graph.NewVec2f(1, 1), utils.NewFieldOfVision(3, 35), nil)
 
 	agents := []agt.Agent{pieton1, car1}

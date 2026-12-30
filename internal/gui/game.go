@@ -2,7 +2,6 @@ package gui
 
 import (
 	"image/color"
-	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -159,16 +158,6 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 	return g
 }
 
-func (g *Game) AddCar(c *agt.Car) {
-	img := g.carImgs[rand.IntN(len(g.carImgs))] // permet d'avoir une couleur au hasard
-	g.cars = append(g.cars, carSprite{car: c, img: img})
-}
-
-func (g *Game) AddPedestrian(p *agt.Pedestrian) {
-	img := g.pedestrianImgs[rand.IntN(len(g.pedestrianImgs))]
-	g.pedestrians = append(g.pedestrians, pedestrianSprite{pedestrian: p, img: img})
-}
-
 func (g *Game) setCreativeMode() {
 	g.nodeSelected = nil
 	g.nodeStart = nil
@@ -256,6 +245,39 @@ func settingsHeight(nbButtons int) int {
 	return (nbButtons-1)*SpaceBetweenButtons + ButtonH + 2*SettingsMargins
 }
 
+func (b *Button) contains(x, y int) bool {
+	fx, fy := float32(x), float32(y)
+	isContained := fx >= b.x && fx <= b.x+b.w && fy >= b.y && fy <= b.y+b.h
+	return isContained
+}
+
+func (g *Game) displayedButtons() []*Button {
+	buttons := []*Button{g.creativeButton}
+	if !g.creativeMode {
+		return buttons
+	}
+	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton)
+	if g.deleteMode {
+		buttons = append(buttons, g.deleteGraphButton)
+	} else {
+		buttons = append(buttons, g.createNodeorArcButton)
+	}
+	if g.menuState != menuHidden {
+		buttons = append(buttons, g.filesButtons...)
+	}
+	return buttons
+}
+
+func (g *Game) isButtonsHovered() bool {
+	mouseX, mouseY := ebiten.CursorPosition()
+	for _, button := range g.displayedButtons() {
+		if button.contains(mouseX, mouseY) {
+			return true
+		}
+	}
+	return false
+}
+
 func (g *Game) isGraphModeButtonHovered() bool {
 	if !g.creativeMode {
 		return false
@@ -293,6 +315,7 @@ func (g *Game) Update() error {
 		return nil
 	}
 	menuOpen := g.menuState != menuHidden
+	overButtons := g.isButtonsHovered()
 	g.creativeButton.Update()
 	if g.creativeMode {
 		g.updateFileMenu()
@@ -306,7 +329,7 @@ func (g *Game) Update() error {
 			g.createNodeorArcButton.Update()
 		}
 	}
-	if !menuOpen && !g.isSettingsHovered() && !g.isGraphModeButtonHovered() {
+	if !menuOpen && !overButtons {
 		g.HandleEditInput()
 	}
 	return nil
@@ -380,7 +403,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 			if node != nil {
 				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
-			} else if g.menuState == menuHidden && !g.isSettingsHovered() && !g.isGraphModeButtonHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
+			} else if g.menuState == menuHidden && !g.isButtonsHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
 				drawNodePreview(screen, g.carGraphMode)
 			}
 		}

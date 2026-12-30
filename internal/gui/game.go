@@ -41,11 +41,6 @@ const (
 	ButtonH              = 30
 	ButtonSaveY          = ButtonCreateY + SpaceBetweenButtons
 	ButtonLoadY          = ButtonSaveY + SpaceBetweenButtons
-	NbSettingsButton     = 5
-	SettingsMargins      = 5
-	SettingsX            = ButtonX - SettingsMargins
-	SettingsY            = ButtonCreativeY - SettingsMargins
-	SettingsW            = ButtonW + 2*SettingsMargins
 	ConfirmBoxW          = 320
 	ConfirmBoxH          = 130
 	ConfirmBoxX          = (ScreenW - ConfirmBoxW) / 2
@@ -241,10 +236,6 @@ func (g *Game) deleteGraphFunc() {
 	}
 }
 
-func settingsHeight(nbButtons int) int {
-	return (nbButtons-1)*SpaceBetweenButtons + ButtonH + 2*SettingsMargins
-}
-
 func (b *Button) contains(x, y int) bool {
 	fx, fy := float32(x), float32(y)
 	isContained := fx >= b.x && fx <= b.x+b.w && fy >= b.y && fy <= b.y+b.h
@@ -276,25 +267,6 @@ func (g *Game) isButtonsHovered() bool {
 		}
 	}
 	return false
-}
-
-func (g *Game) isGraphModeButtonHovered() bool {
-	if !g.creativeMode {
-		return false
-	}
-	mouseX, mouseY := ebiten.CursorPosition()
-	graphModeHovered := mouseX >= ButtonGraphModeX && mouseX <= ButtonGraphModeX+ButtonW && mouseY >= ButtonGraphModeY && mouseY <= ButtonGraphModeY+ButtonH
-	return graphModeHovered
-}
-
-func (g *Game) isSettingsHovered() bool {
-	nb := 1
-	if g.creativeMode {
-		nb = NbSettingsButton
-	}
-	mouseX, mouseY := ebiten.CursorPosition()
-	settingsHovered := mouseX >= SettingsX && mouseX <= SettingsX+SettingsW && mouseY >= SettingsY && mouseY <= SettingsY+settingsHeight(nb)
-	return settingsHovered
 }
 
 func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {

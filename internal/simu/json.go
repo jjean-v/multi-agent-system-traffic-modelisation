@@ -31,6 +31,10 @@ type ObjectData struct {
 	GreenDuration  float64       `json:"greenDuration,omitempty"`
 	OrangeDuration float64       `json:"orangeDuration,omitempty"`
 	RedDuration    float64       `json:"redDuration,omitempty"`
+
+	// Champs pour Wall
+	Width  float32 `json:"width,omitempty"`
+	Height float32 `json:"height,omitempty"`
 }
 
 type SimulationData struct {
@@ -90,6 +94,10 @@ func (s *Simulation) ExportSimulation() ([]byte, error) {
 			item.GreenDuration = v.GetGreenDuration()
 			item.OrangeDuration = v.GetOrangeDuration()
 			item.RedDuration = v.GetRedDuration()
+		case *obj.Wall:
+			item.Type = "wall"
+			item.Width = v.GetWidth()
+			item.Height = v.GetHeight()
 		default:
 			item.Type = "base"
 		}
@@ -147,6 +155,12 @@ func ImportSimulation(raw []byte) (*Simulation, error) {
 			}
 			rs.SetElapsed(item.Elapsed)
 			created = rs
+		case "wall":
+			w := obj.NewWall(item.ID, pos, item.Width, item.Height)
+			for _, t := range tags {
+				w.GetTags().Add(t)
+			}
+			created = w
 		default:
 			created = obj.NewObject(item.ID, pos, tags...)
 		}

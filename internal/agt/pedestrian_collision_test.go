@@ -7,15 +7,16 @@ import (
 	"os"
 	"testing"
 
+	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/utils"
 )
 
 // Tolérance sur le chevauchement pendant les simulations (en pixels).
-// Chaque agent corrige sa position par rapport à la position ACTUELLE des
-// autres, qui bougent aussi pendant le même tick : un petit chevauchement
-// résiduel de l'ordre d'un pas de déplacement est donc attendu.
-const maxAllowedOverlap = 1.0
+// Chaque agent ne corrige que la moitié du chevauchement, à partir de la
+// position des autres au début du tick, alors qu'ils bougent aussi : de face,
+// il reste donc jusqu'à un pas de déplacement (60 px/s à 30 TPS = 2 px).
+const maxAllowedOverlap = 2.0
 
 const eps = 1e-3
 
@@ -28,12 +29,20 @@ func TestMain(m *testing.M) {
 // ---------- Helpers ----------
 
 func newTestPedestrian(id int, x, y float32) *Pedestrian {
-	minFov := utils.NewFieldOfVision(1.5, 17.5)
-	maxFov := utils.NewFieldOfVision(4.5, 52.5)
+	// min == max : les gaussiennes renvoient toujours la même valeur,
+	// donc les tests donnent le même résultat à chaque lancement.
+	fov := utils.NewFieldOfVision(3, 35)
 
-	p := NewPedestrian(id, graph.NewVec2f(x, y), 25, 30, 90, 120, minFov, maxFov, nil, nil)
-	p.hitbox = 5
-	return p
+	return NewPedestrian(id, graph.NewVec2f(x, y), 5, 60, 60, 120, fov, fov, nil, nil)
+}
+
+// Remplit la mémoire de p avec les résumés des autres piétons.
+func setNeighbors(p *Pedestrian, others ...*Pedestrian) {
+	summaries := make([]BaseAgentSummary, 0, len(others))
+	for _, o := range others {
+		summaries = append(summaries, o.GetSummary())
+	}
+	p.memory.SetAgentsAroundMe(summaries)
 }
 
 func dist(a, b graph.Vec2f) float32 {
@@ -58,14 +67,19 @@ func maxOverlap(peds []*Pedestrian) float32 {
 // (Percept bloquerait sur askEnv), puis tout le monde délibère, puis tout le
 // monde agit, comme dans la vraie boucle.
 func step(peds []*Pedestrian) {
+	// Act envoie un rapport : il faut un channel avec assez de place pour tout
+	// le monde, sinon il bloque (personne ne lit les rapports ici).
+	reports := make(chan com.Report, len(peds))
+
 	for _, p := range peds {
-		others := make([]Agent, 0, len(peds)-1)
+		others := make([]*Pedestrian, 0, len(peds)-1)
 		for _, o := range peds {
 			if o != p {
 				others = append(others, o)
 			}
 		}
-		p.memory.SetAgentsAroundMe(others)
+		setNeighbors(p, others...)
+		p.memory.SetReportChan(reports)
 	}
 	for _, p := range peds {
 		p.Deliberate()
@@ -90,7 +104,7 @@ func TestCorrection_NoNeighbor(t *testing.T) {
 func TestCorrection_NoOverlap(t *testing.T) {
 	p := newTestPedestrian(1, 0, 0)
 	other := newTestPedestrian(2, 20, 0) // minDist = 10, distance = 20
-	p.memory.SetAgentsAroundMe([]Agent{other})
+	setNeighbors(p, other)
 
 	c := p.computeCorrection(p.pos)
 
@@ -99,49 +113,54 @@ func TestCorrection_NoOverlap(t *testing.T) {
 	}
 }
 
+// Chaque piéton corrige la moitié du chevauchement : c'est quand les deux
+// appliquent leur correction que la collision est résolue.
 func TestCorrection_ResolvesOverlap(t *testing.T) {
 	p := newTestPedestrian(1, 0, 0)
 	other := newTestPedestrian(2, 6, 0) // chevauchement de 4
-	p.memory.SetAgentsAroundMe([]Agent{other})
+	setNeighbors(p, other)
+	setNeighbors(other, p)
 
-	nextPos := p.pos
-	corrected := nextPos.Add(p.computeCorrection(nextPos))
+	c := p.computeCorrection(p.pos)
+	cOther := other.computeCorrection(other.pos)
+
+	if l := c.GetLength(); math.Abs(float64(l-2)) > eps {
+		t.Errorf("correction de longueur 2 attendue (moitié du chevauchement), obtenu %.3f", l)
+	}
 
 	minDist := float32(p.hitbox + other.hitbox)
-	if d := dist(corrected, other.pos); d < minDist-eps {
-		t.Errorf("toujours en collision après correction : distance %.3f < %.3f", d, minDist)
-	}
-	if dist(corrected, other.pos) <= dist(nextPos, other.pos) {
-		t.Errorf("la correction n'éloigne pas de l'autre agent : %v", corrected)
+	if d := dist(p.pos.Add(c), other.pos.Add(cOther)); d < minDist-eps {
+		t.Errorf("toujours en collision après les deux corrections : distance %.3f < %.3f", d, minDist)
 	}
 }
 
 func TestCorrection_SamePosition(t *testing.T) {
 	p := newTestPedestrian(1, 0, 0)
 	other := newTestPedestrian(2, 0, 0) // positions identiques
-	p.memory.SetAgentsAroundMe([]Agent{other})
+	setNeighbors(p, other)
 
 	c := p.computeCorrection(p.pos)
 
-	minDist := float32(p.hitbox + other.hitbox)
-	if l := c.GetLength(); math.Abs(float64(l-minDist)) > eps {
-		t.Errorf("correction de longueur %.3f attendue, obtenu %.3f", minDist, l)
+	// Chevauchement total, dont p corrige la moitié (direction aléatoire).
+	want := float32(p.hitbox+other.hitbox) / 2
+	if l := c.GetLength(); math.Abs(float64(l-want)) > eps {
+		t.Errorf("correction de longueur %.3f attendue, obtenu %.3f", want, l)
 	}
 }
 
+// Les corrections des deux voisins s'additionnent : 2 px vers la gauche
+// à cause de a, 2 px vers le haut à cause de b.
 func TestCorrection_TwoNeighbors(t *testing.T) {
 	p := newTestPedestrian(1, 0, 0)
-	a := newTestPedestrian(2, 6, 0)
-	b := newTestPedestrian(3, 0, 6)
-	p.memory.SetAgentsAroundMe([]Agent{a, b})
+	a := newTestPedestrian(2, 6, 0) // chevauchement de 4
+	b := newTestPedestrian(3, 0, 6) // chevauchement de 4
+	setNeighbors(p, a, b)
 
-	corrected := p.pos.Add(p.computeCorrection(p.pos))
+	c := p.computeCorrection(p.pos)
 
-	for _, o := range []*Pedestrian{a, b} {
-		minDist := float32(p.hitbox + o.hitbox)
-		if d := dist(corrected, o.pos); d < minDist-eps {
-			t.Errorf("toujours en collision avec l'agent %d : distance %.3f < %.3f", o.id, d, minDist)
-		}
+	want := graph.NewVec2f(-2, -2)
+	if dist(c, want) > eps {
+		t.Errorf("correction attendue %v, obtenu %v", want, c)
 	}
 }
 

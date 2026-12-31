@@ -114,6 +114,7 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 			return correction
 		}
 	}
+	c.state = Driving
 	return correction
 }
 

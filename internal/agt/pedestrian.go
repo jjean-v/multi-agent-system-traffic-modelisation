@@ -20,6 +20,15 @@ const (
 	PedestrianInitializing
 )
 
+const (
+	hurrySpeedFactor = 1.5
+	hurryAngleFactor = 0.8 // pressé (regarde moins sur les côtés)
+
+	phoneSpeedFactor  = 0.7
+	phoneRadiusFactor = 0.4 // téléphone (voit beaucoup moins loin)
+	phoneAngleFactor  = 0.5 // téléphone (regarde moins sur les côtés)
+)
+
 var pedestrianStateName = map[PedestrianState]string{
 	Walking:                "Walking",
 	PThinking:              "Thinking",
@@ -37,8 +46,44 @@ type Pedestrian struct {
 	state PedestrianState
 }
 
-func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan com.Order, envChan chan com.EnvRequest) *Pedestrian {
-	return &Pedestrian{BaseAgent: BaseAgent{id: id, pos: pos, speed: speed, fieldOfVision: fov, inBox: inbox, envChan: envChan}, state: PedestrianInitializing}
+func NewPedestrian(
+	id int,
+	pos graph.Vec2f,
+	hitbox int,
+	minSpeed, maxSpeed, maxRotationForce float32,
+	minFov, maxFov utils.FieldOfVision,
+	inbox chan com.Order,
+	envChan chan com.EnvRequest,
+) *Pedestrian {
+	p := &Pedestrian{
+		BaseAgent: BaseAgent{
+			id:                id,
+			pos:               pos,
+			hitbox:            hitbox,
+			minSpeed:          minSpeed,
+			baseSpeed:         (minSpeed + maxSpeed) / 2,
+			maxSpeed:          maxSpeed,
+			maxRotationForce:  maxRotationForce,
+			minFieldOfVision:  minFov,
+			baseFieldOfVision: utils.Middle(minFov, maxFov),
+			maxFieldOfVision:  maxFov,
+
+			inBox:   inbox,
+			envChan: envChan,
+		},
+		state: PedestrianInitializing,
+	}
+
+	p.updatePerceptionByTemper() // remplit speedLimit et fieldOfVision
+	return p
+}
+
+func (p *Pedestrian) Start() {
+	for {
+		p.Percept()
+		p.Deliberate()
+		p.Act()
+	}
 }
 
 func (p *Pedestrian) waitForOrder() com.Order {
@@ -52,9 +97,27 @@ func (p *Pedestrian) waitForOrder() com.Order {
 	}
 }
 
+func (p *Pedestrian) updatePerceptionByTemper() {
+	limit := p.baseSpeed
+	fov := p.baseFieldOfVision
+
+	if p.inAHurry {
+		limit *= hurrySpeedFactor
+		fov = fov.Scaled(1, hurryAngleFactor)
+	}
+
+	if p.phone {
+		limit *= phoneSpeedFactor
+		fov = fov.Scaled(phoneRadiusFactor, phoneAngleFactor)
+	}
+
+	p.speedLimit = min(max(limit, p.minSpeed), p.maxSpeed)
+	p.fieldOfVision = fov.Clamped(p.minFieldOfVision, p.maxFieldOfVision)
+}
+
 func (p *Pedestrian) Percept() {
 
-	order := p.waitForOrder()
+	// order := p.waitForOrder()
 
 	log.Println("Pedestrian :", p.id, "Is Percepting")
 
@@ -63,17 +126,18 @@ func (p *Pedestrian) Percept() {
 	p.updateAgentsInMyFovMemory()
 	p.updateObjectsAroundMeMemory()
 	p.updateObjectsInMyFovMemory()
-	p.memory.SetReportChan(order.Out)
+	// p.memory.SetReportChan(order.Out)
 }
 
 func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []Agent, seen map[int]struct{}) graph.Vec2f {
 	correction := graph.NewVec2f(0, 0)
 
 	for _, a := range agents {
+
 		if _, ok := seen[a.GetId()]; !ok {
 			seen[a.GetId()] = struct{}{} // mark as seen
 
-			minDist := float32(p.hitbox + a.GetHitbox())
+			minDist := float32(p.GetHitbox() + a.GetHitbox())
 			diff := nextPos.Sub(a.GetPos())
 
 			if diff.GetLengthSquared() >= minDist*minDist {
@@ -86,8 +150,8 @@ func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []A
 				pushDir = graph.NewVec2f(float32(math.Cos(angle)), float32(math.Sin(angle)))
 			}
 
-			overlap := minDist - diff.GetLength()
-			correction = correction.Add(pushDir.Scale(overlap))
+			halfOverlap := 0.5 * (minDist - diff.GetLength())
+			correction = correction.Add(pushDir.Scale(halfOverlap))
 		}
 	}
 
@@ -99,8 +163,8 @@ func (p *Pedestrian) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 
 	agentsSeen := make(map[int]struct{})
 
-	correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsISee, agentsSeen))
-	correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsAroundMe, agentsSeen))
+	correction = correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsISee, agentsSeen))
+	correction = correction.Add(p.computePedestrianCorrection(nextPos, p.memory.agentsAroundMe, agentsSeen))
 
 	return correction
 }
@@ -110,8 +174,8 @@ func (p *Pedestrian) Deliberate() {
 
 	nextPos := p.computeNextPosition()
 
-	correction := p.computeCorrection(nextPos)
-	nextPos = nextPos.Add(correction)
+	secondCorrection := p.computeCorrection(nextPos)
+	nextPos = nextPos.Add(secondCorrection)
 
 	p.memory.nextPos = nextPos
 }
@@ -120,7 +184,7 @@ func (p *Pedestrian) Act() {
 	log.Println("Pedestrian :", p.id, "Is Acting")
 	p.pos = p.memory.nextPos
 
-	p.memory.reportChan <- com.NewReport(com.Done)
+	// p.memory.reportChan <- com.NewReport(com.Done)
 
 }
 

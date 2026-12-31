@@ -7,8 +7,8 @@ import (
 )
 
 type Memory struct {
-	agentsISee      []Agent
-	agentsAroundMe  []Agent
+	agentsISee      []BaseAgentSummary
+	agentsAroundMe  []BaseAgentSummary
 	objectsISee     []obj.Object
 	objectsAroundMe []obj.Object
 	reportChan      chan<- com.Report
@@ -28,11 +28,11 @@ func (m *Memory) Clear() {
 	m.nextPos = graph.NewVec2f(0, 0)
 }
 
-func (m *Memory) AgentsISee() []Agent {
+func (m *Memory) AgentsISee() []BaseAgentSummary {
 	return m.agentsISee
 }
 
-func (m *Memory) AgentsAroundMe() []Agent {
+func (m *Memory) AgentsAroundMe() []BaseAgentSummary {
 	return m.agentsAroundMe
 }
 
@@ -52,11 +52,11 @@ func (m *Memory) NextPos() graph.Vec2f {
 	return m.nextPos
 }
 
-func (m *Memory) SetAgentsISee(agents []Agent) {
+func (m *Memory) SetAgentsISee(agents []BaseAgentSummary) {
 	m.agentsISee = agents
 }
 
-func (m *Memory) SetAgentsAroundMe(agents []Agent) {
+func (m *Memory) SetAgentsAroundMe(agents []BaseAgentSummary) {
 	m.agentsAroundMe = agents
 }
 

@@ -88,7 +88,7 @@ func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt
 	for _, cA := range cellsAround {
 		for _, i := range cA {
 			a := e.agents[i]
-			if agentPos.GetDistanceSquaredWith(a.GetPos()) <= 15*15 { //15 est à redéfinir car on a pas défini ce champ de detection
+			if agentPos.GetDistanceSquaredWith(a.GetPos()) <= 25*25 { //15 est à redéfinir car on a pas défini ce champ de detection
 				if agentID != a.GetId() {
 					agentsAroundMe = append(agentsAroundMe, a)
 				}

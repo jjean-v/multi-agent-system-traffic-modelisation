@@ -117,7 +117,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	e.Init()
 
 	env.NewEnvMicroService(e, in).Start()
 

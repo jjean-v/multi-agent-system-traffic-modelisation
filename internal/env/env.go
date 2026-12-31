@@ -37,7 +37,7 @@ func toSummary(agents []agt.Agent) (baseAgentSummaries []agt.BaseAgentSummary) {
 func (e *Environment) Update(agents []agt.Agent) {
 	e.updateAgentSummaries(agents)
 	e.updateAgentsGrid()
-	e.updateObjectsGrid()
+	e.UpdateObjectsGrid()
 }
 
 // Need to be done by the simulation while nobody is doing smth.
@@ -81,7 +81,7 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Objec
 }
 
 // Put all objects in the grid
-func (e *Environment) updateObjectsGrid() {
+func (e *Environment) UpdateObjectsGrid() {
 	e.objectsGrid.Clear()
 
 	for i, o := range e.objects {
@@ -91,7 +91,7 @@ func (e *Environment) updateObjectsGrid() {
 
 func (e *Environment) SetObjects(objects []obj.Object) {
 	e.objects = objects
-	e.updateObjectsGrid()
+	e.UpdateObjectsGrid()
 }
 
 func (e *Environment) GetObjects() []obj.Object {

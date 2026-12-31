@@ -114,7 +114,7 @@ func (b *BaseAgent) String() string {
 }
 
 func (b *BaseAgent) GetSummary() BaseAgentSummary {
-	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
+	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision, b.hitbox)
 }
 
 func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
@@ -131,12 +131,12 @@ func (b *BaseAgent) updateAgentsAroundMeMemory() {
 		log.Println("Agent :", b.id, "unexpected response type for agents around it")
 		return
 	}
-	agents, ok := envResp.Data.([]Agent)
+	bAS, ok := envResp.Data.([]BaseAgentSummary)
 	if !ok {
 		log.Println("Agent :", b.id, "can't percept agents around it")
 		return
 	}
-	b.memory.SetAgentsAroundMe(agents)
+	b.memory.SetAgentsAroundMe(bAS)
 }
 
 func (b *BaseAgent) updateAgentsInMyFovMemory() {
@@ -145,12 +145,12 @@ func (b *BaseAgent) updateAgentsInMyFovMemory() {
 		log.Println("Agent :", b.id, "unexpected response type for agents in its FOV")
 		return
 	}
-	agents, ok := envResp.Data.([]Agent)
+	bAS, ok := envResp.Data.([]BaseAgentSummary)
 	if !ok {
 		log.Println("Agent :", b.id, "can't percept agents in its FOV")
 		return
 	}
-	b.memory.SetAgentsISee(agents)
+	b.memory.SetAgentsISee(bAS)
 }
 
 func (b *BaseAgent) updateObjectsAroundMeMemory() {

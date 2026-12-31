@@ -57,7 +57,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	me := msAgents[0]
-	s := agt.NewBaseAgentSummary(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision())
+	s := agt.NewBaseAgentSummary(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision(), me.GetHitbox())
 
 	// --- Agents autour de moi : attendu 1 et 2 ---
 	resp := ask(com.EnvRequest{Type: com.GET_AgentsAroundMe, Summary: s})

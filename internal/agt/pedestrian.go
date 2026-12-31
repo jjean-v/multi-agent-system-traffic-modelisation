@@ -61,11 +61,11 @@ func NewPedestrian(
 			pos:               pos,
 			hitbox:            hitbox,
 			minSpeed:          minSpeed,
-			baseSpeed:         (minSpeed + maxSpeed) / 2,
+			baseSpeed:         utils.Gaussian(minSpeed, maxSpeed),
 			maxSpeed:          maxSpeed,
 			maxRotationForce:  maxRotationForce,
 			minFieldOfVision:  minFov,
-			baseFieldOfVision: utils.Middle(minFov, maxFov),
+			baseFieldOfVision: utils.GaussianFov(minFov, maxFov),
 			maxFieldOfVision:  maxFov,
 
 			inBox:   inbox,
@@ -117,7 +117,7 @@ func (p *Pedestrian) updatePerceptionByTemper() {
 
 func (p *Pedestrian) Percept() {
 
-	// order := p.waitForOrder()
+	order := p.waitForOrder()
 
 	log.Println("Pedestrian :", p.id, "Is Percepting")
 
@@ -126,10 +126,10 @@ func (p *Pedestrian) Percept() {
 	p.updateAgentsInMyFovMemory()
 	p.updateObjectsAroundMeMemory()
 	p.updateObjectsInMyFovMemory()
-	// p.memory.SetReportChan(order.Out)
+	p.memory.SetReportChan(order.Out)
 }
 
-func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []Agent, seen map[int]struct{}) graph.Vec2f {
+func (p *Pedestrian) computePedestrianCorrection(nextPos graph.Vec2f, agents []BaseAgentSummary, seen map[int]struct{}) graph.Vec2f {
 	correction := graph.NewVec2f(0, 0)
 
 	for _, a := range agents {
@@ -184,7 +184,7 @@ func (p *Pedestrian) Act() {
 	log.Println("Pedestrian :", p.id, "Is Acting")
 	p.pos = p.memory.nextPos
 
-	// p.memory.reportChan <- com.NewReport(com.Done)
+	p.memory.reportChan <- com.NewReport(com.Done)
 
 }
 

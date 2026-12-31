@@ -110,13 +110,13 @@ func main() {
 	var pedestrians []*agt.Pedestrian
 
 	cars = append(cars, agt.NewCar(0, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(1, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(2, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
+	cars = append(cars, agt.NewCar(3, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
 
 	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN1.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
-	pedestrians = append(pedestrians, agt.NewPedestrian(0, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(1, pedestrianN2.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
+	pedestrians = append(pedestrians, agt.NewPedestrian(2, pedestrianN3.GetPose(), graph.NewVec2f(0, 0), pedestrianFov, nil, nil))
 
 	game := gui.NewGame(&carGr, &pedestrianGr, cars, pedestrians)
 

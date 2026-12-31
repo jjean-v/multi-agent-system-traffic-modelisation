@@ -81,8 +81,8 @@ func main() {
 	envIn <- *com.NewEnvRequest(-1, com.GET_AgentAt, envOut, com.NewAgentAtSummary(c1.GetPose(), 30))
 	resp := <-envOut
 	if resp.Type == com.AgentAt {
-		if a, ok := resp.Data.(agt.Agent); ok && a != nil {
-			fmt.Println("Agent trouvé au clic:", a.String())
+		if a, ok := resp.Data.(*agt.BaseAgentSummary); ok && a != nil {
+			fmt.Println("Agent trouvé au clic: id=", a.GetId(), "pos=", a.GetPos())
 		} else {
 			fmt.Println("Aucun agent au clic")
 		}

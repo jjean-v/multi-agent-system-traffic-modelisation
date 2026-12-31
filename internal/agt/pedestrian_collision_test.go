@@ -28,11 +28,11 @@ func TestMain(m *testing.M) {
 // ---------- Helpers ----------
 
 func newTestPedestrian(id int, x, y float32) *Pedestrian {
-	fov := utils.NewFieldOfVision(3, 35)
-	p := NewPedestrian(id, graph.NewVec2f(x, y), graph.NewVec2f(0, 0), fov, nil, nil)
+	minFov := utils.NewFieldOfVision(1.5, 17.5)
+	maxFov := utils.NewFieldOfVision(4.5, 52.5)
+
+	p := NewPedestrian(id, graph.NewVec2f(x, y), 25, 30, 90, 120, minFov, maxFov, nil, nil)
 	p.hitbox = 5
-	p.maxSpeed = 60
-	p.maxForce = 120
 	return p
 }
 

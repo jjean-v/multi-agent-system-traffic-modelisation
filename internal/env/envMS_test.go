@@ -15,10 +15,10 @@ var msFov = utils.NewFieldOfVision(20, math.Pi/4)
 var msRight = graph.NewVec2f(1, 0) // l'agent 0 regarde vers la droite
 
 var msAgents = []agt.Agent{
-	agt.NewPedestrian(0, graph.NewVec2f(50, 50), msRight, msFov, nil, nil), // l'agent testé
-	agt.NewPedestrian(1, graph.NewVec2f(55, 50), msRight, msFov, nil, nil), // devant, proche
-	agt.NewPedestrian(2, graph.NewVec2f(45, 50), msRight, msFov, nil, nil), // derrière, proche
-	agt.NewPedestrian(3, graph.NewVec2f(90, 90), msRight, msFov, nil, nil), // loin
+	agt.NewPedestrian(0, graph.NewVec2f(50, 50), 1, 1, 5, 5, fov, fov, nil, nil), // l'agent testé
+	agt.NewPedestrian(1, graph.NewVec2f(55, 50), 1, 1, 5, 5, fov, fov, nil, nil), // devant, proche
+	agt.NewPedestrian(2, graph.NewVec2f(45, 50), 1, 1, 5, 5, fov, fov, nil, nil), // derrière, proche
+	agt.NewPedestrian(3, graph.NewVec2f(90, 90), 1, 1, 5, 5, fov, fov, nil, nil), // loin
 }
 
 var msObjects = []obj.Object{

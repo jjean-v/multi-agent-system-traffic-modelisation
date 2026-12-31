@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -96,11 +97,13 @@ func selectedArc(screen *ebiten.Image, arc *graph.Arc, strokeWidth float32, colo
 	vector.StrokeLine(screen, xFrom, yFrom, xNext, yNext, strokeWidth, color, true)
 }
 
-func (g *Game) drawDeleteGraphConfirm(screen *ebiten.Image) {
+func (g *Game) drawConfirm(screen *ebiten.Image) {
 	vector.FillRect(screen, ConfirmBoxX, ConfirmBoxY, ConfirmBoxW, ConfirmBoxH, confirmBoxColor, false)
-	tx := int(ConfirmBoxX+ConfirmBoxW/2) - len(LabelConfirmBox)*3
-	ty := int(ConfirmBoxY+ConfirmBoxH/4) - 8
-	ebitenutil.DebugPrintAt(screen, LabelConfirmBox, tx, ty)
+	for i, line := range strings.Split(g.confirmText, "\n") {
+		tx := ConfirmBoxX + ConfirmBoxW/2 - len(line)*3
+		ty := ConfirmBoxY + 20 + i*16
+		ebitenutil.DebugPrintAt(screen, line, tx, ty)
+	}
 	g.cancelDeleteButton.Draw(screen)
 	g.confirmDeleteButton.Draw(screen)
 }

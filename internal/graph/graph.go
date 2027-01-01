@@ -182,8 +182,14 @@ func (g *Graph) GetClosestArc(vecPos Vec2f) (*Arc, float32) {
 		toPos := arc.nextNode.GetPose()
 		arcVec := toPos.Sub(fromPos)
 
-		projOrth := fromPos.Add(arcVec.Scale(vecPos.Sub(fromPos).Dot(arcVec) / arcVec.GetLengthSquared()))
-		dist := projOrth.GetDistanceWith(vecPos)
+		var t float32 = 0
+		if lenSq := arcVec.GetLengthSquared(); lenSq > 0 {
+			t = vecPos.Sub(fromPos).Dot(arcVec) / lenSq
+			t = max(0, min(1, t)) // on reste sur le segment
+		}
+
+		closest := fromPos.Add(arcVec.Scale(t))
+		dist := closest.GetDistanceWith(vecPos)
 
 		if dist < smallestDist {
 			nearestArc = arc

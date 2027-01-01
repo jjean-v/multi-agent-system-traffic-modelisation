@@ -100,6 +100,39 @@ var (
 	pedestrianFovColor    = color.RGBA{160, 200, 180, 255}
 )
 
+type Game struct {
+	carGraph              *graph.Graph
+	pedestrianGraph       *graph.Graph
+	cars                  []carSprite
+	carImgs               []*ebiten.Image
+	pedestrians           []pedestrianSprite
+	pedestrianImgs        []*ebiten.Image
+	creativeButton        *Button
+	createNodeorArcButton *Button
+	deleteButton          *Button
+	deleteGraphButton     *Button
+	confirmDeleteButton   *Button
+	cancelDeleteButton    *Button
+	graphModeButton       *Button
+	saveButton            *Button
+	loadButton            *Button
+	homeCreativeButton    *Button
+	filesButtons          []*Button
+	homeFilesButtons      []*Button
+	menuState             menuState
+	creativeMode          bool
+	createArc             bool
+	deleteMode            bool
+	carGraphMode          bool
+	showDebug             bool
+	homeScreen            bool
+	nodeStart             *graph.Node
+	nodeSelected          *graph.Node
+	arcSelected           *graph.Arc
+	confirmAction         func()
+	confirmText           string
+}
+
 type fileSave struct {
 	label string
 	path  string
@@ -125,36 +158,6 @@ type pedestrianSprite struct {
 	img        *ebiten.Image
 }
 
-type Game struct {
-	carGraph              *graph.Graph
-	pedestrianGraph       *graph.Graph
-	cars                  []carSprite
-	carImgs               []*ebiten.Image
-	pedestrians           []pedestrianSprite
-	pedestrianImgs        []*ebiten.Image
-	creativeButton        *Button
-	createNodeorArcButton *Button
-	deleteButton          *Button
-	deleteGraphButton     *Button
-	confirmDeleteButton   *Button
-	cancelDeleteButton    *Button
-	graphModeButton       *Button
-	saveButton            *Button
-	loadButton            *Button
-	filesButtons          []*Button
-	menuState             menuState
-	creativeMode          bool
-	createArc             bool
-	deleteMode            bool
-	carGraphMode          bool
-	showDebug             bool
-	nodeStart             *graph.Node
-	nodeSelected          *graph.Node
-	arcSelected           *graph.Arc
-	confirmAction         func()
-	confirmText           string
-}
-
 func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
 	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	for _, car := range cars {
@@ -177,6 +180,7 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 		y := float32(FileMenuY + i*ButtonFileSpacing)
 		g.filesButtons = append(g.filesButtons, NewButton(FileMenuX, y, ButtonW, ButtonH-10, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
 	}
+	g.initHome()
 	return g
 }
 
@@ -305,6 +309,10 @@ func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
 }
 
 func (g *Game) Update() error {
+	if g.homeScreen {
+		g.updateHome()
+		return nil
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
 		g.showDebug = !g.showDebug
 	}
@@ -335,6 +343,10 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
+	if g.homeScreen {
+		g.drawHome(screen)
+		return
+	}
 	screen.Fill(backgroundColor)
 	drawArcs(screen, g.carGraph.GetArcs(), carArcColor)
 	drawArcs(screen, g.pedestrianGraph.GetArcs(), pedestrianArcColor)

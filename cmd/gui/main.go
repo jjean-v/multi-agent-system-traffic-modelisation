@@ -7,19 +7,11 @@ import (
 	"project/internal/graph"
 	"project/internal/gui"
 	"project/internal/simu"
-	"runtime"
-	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func main() {
-	go func() {
-		time.Sleep(30 * time.Second)
-		buf := make([]byte, 1<<20)
-		n := runtime.Stack(buf, true) // true = toutes les goroutines
-		log.Printf("###########################%s##############################", buf[:n])
-	}()
 	s := simu.NewSimulation()
 	carGr := s.GetGraph()
 	pedestrianGr := graph.NewGraph()

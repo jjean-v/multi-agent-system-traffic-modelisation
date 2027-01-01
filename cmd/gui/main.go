@@ -28,7 +28,7 @@ func main() {
 	simuIn := make(chan com.SimuRequest)
 	simu.NewSimuMicroService(s, simuIn).Start()
 
-	game := gui.NewGame(carGr, &pedestrianGr, s.GetAgents, simuIn, envIn)
+	game := gui.NewGame(carGr, &pedestrianGr, s.GetAgents, s.GetObjects, simuIn, envIn)
 
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")

@@ -17,6 +17,8 @@ func (g *Game) HandleEditInput() {
 	}
 	if g.createArc {
 		g.HandleArcInput()
+	} else if g.tool != toolNone {
+
 	} else {
 		g.HandleNodeInput()
 	}
@@ -126,5 +128,28 @@ func (g *Game) HandleNodeInput() {
 				g.pedestrianGraph.CreateNode(mouseX, mouseY, Radius)
 			}
 		}
+	}
+}
+
+func (g *Game) handleToolInput() {
+	x, y := ebiten.CursorPosition()
+	pos := graph.NewVec2f(float32(x), float32(y))
+
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+		g.removeObjectAt(pos)
+		return
+	}
+	if g.tool == toolWall {
+		g.handleWallInput(pos)
+		return
+	}
+	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		return
+	}
+	switch g.tool {
+	case toolRoundabout:
+		g.addRoundabout(pos)
+	case toolStop, toolYield, toolLight:
+		g.addRoadSign(pos)
 	}
 }

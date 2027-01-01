@@ -69,6 +69,18 @@ func (ems *EnvMicroService) run() {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
 
+		case com.GET_AgentAt:
+			s, ok := req.Summary.(com.AgentAtSummary)
+			if ok {
+				if a := ems.env.IsThereAgent(s.Pos.GetX(), s.Pos.GetY(), s.Radius); a != nil {
+					req.Out <- *com.NewEnvResponse(com.AgentAt, a)
+				} else {
+					req.Out <- *com.NewEnvResponse(com.AgentAt, nil)
+				}
+			} else {
+				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
+			}
+
 		default:
 			req.Out <- *com.NewEnvResponse(com.UnknownRequest, fmt.Sprintf("Unknown request type: %v", req.Type))
 		}

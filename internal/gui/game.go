@@ -2,7 +2,6 @@ package gui
 
 import (
 	"image/color"
-	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -12,8 +11,8 @@ import (
 )
 
 const (
-	ScreenW              = 1280
-	ScreenH              = 720
+	ScreenW              = 1920
+	ScreenH              = 1080
 	LabelCreativeOn      = "Creative Mode : ON"
 	LabelCreativeOff     = "Creative Mode : OFF"
 	LabelCreateNode      = "Create Node Mode"
@@ -29,55 +28,110 @@ const (
 	LabelSaveGraph       = "Save Graph"
 	LabelLoadGraph       = "Load Graph"
 	ThresholdArc         = 10
-	Radius               = 20
-	SpaceBetweenButtons  = 40
-	ButtonX              = 10
-	ButtonGraphModeX     = 250
-	ButtonGraphModeY     = ButtonCreativeY
-	ButtonCreativeY      = 10
-	ButtonDeleteY        = ButtonCreativeY + SpaceBetweenButtons
-	ButtonCreateY        = ButtonDeleteY + SpaceBetweenButtons
-	ButtonDeleteGraphY   = ButtonCreateY
-	ButtonW              = 200
-	ButtonH              = 30
-	ButtonSaveY          = ButtonCreateY + SpaceBetweenButtons
-	ButtonLoadY          = ButtonSaveY + SpaceBetweenButtons
-	NbSettingsButton     = 5
-	SettingsMargins      = 5
-	SettingsX            = ButtonX - SettingsMargins
-	SettingsY            = ButtonCreativeY - SettingsMargins
-	SettingsW            = ButtonW + 2*SettingsMargins
-	ConfirmBoxW          = 320
-	ConfirmBoxH          = 130
-	ConfirmBoxX          = (ScreenW - ConfirmBoxW) / 2
-	ConfirmBoxY          = (ScreenH - ConfirmBoxH) / 2
-	ButtonConfirmW       = 120
-	ButtonConfirmH       = 30
-	ButtonConfirmY       = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
-	ButtonConfirmYesX    = ConfirmBoxX + 25
-	ButtonConfirmNoX     = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
-	ButtonFileSpacing    = 35
+	Radius               = 25
+
+	ButtonW             = 150
+	ButtonH             = 40
+	SpaceBetweenButtons = 40
+	StepBetweenButtons  = ButtonW + SpaceBetweenButtons
+	ButtonY             = ScreenH - ButtonH - 80
+	ButtonX             = (ScreenW - (6*ButtonW + 5*SpaceBetweenButtons)) / 2
+	ButtonDeleteX       = ButtonX + StepBetweenButtons
+	ButtonCreateX       = ButtonX + 2*StepBetweenButtons
+	ButtonSaveX         = ButtonX + 3*StepBetweenButtons
+	ButtonLoadX         = ButtonX + 4*StepBetweenButtons
+	ButtonGraphModeX    = ButtonX + 5*StepBetweenButtons
+	ButtonGraphModeY    = ButtonY
+	ButtonCreativeY     = ButtonY
+	ButtonDeleteY       = ButtonY
+	ButtonCreateY       = ButtonY
+	ButtonDeleteGraphY  = ButtonY
+	ButtonSaveY         = ButtonY
+	ButtonLoadY         = ButtonY
+
+	ButtonFileSpacing = 40
+	FileBoxH          = 170
+	FileBoxX          = (ScreenW - ConfirmBoxW) / 2
+	FileBoxY          = (ScreenH - FileBoxH) / 2
+	FileMenuX         = (ScreenW - ButtonW) / 2
+	FileMenuY         = FileBoxY + 45
+
+	ConfirmBoxW       = 320
+	ConfirmBoxH       = 130
+	ConfirmBoxX       = (ScreenW - ConfirmBoxW) / 2
+	ConfirmBoxY       = (ScreenH - ConfirmBoxH) / 2
+	ButtonConfirmW    = 120
+	ButtonConfirmH    = 30
+	ButtonConfirmY    = ConfirmBoxY + ConfirmBoxH - ButtonConfirmH - 15
+	ButtonConfirmYesX = ConfirmBoxX + 25
+	ButtonConfirmNoX  = ConfirmBoxX + ConfirmBoxW - ButtonConfirmW - 25
 )
 
 var (
-	buttonColor                = color.RGBA{70, 70, 70, 255}
-	buttonColorHover           = color.RGBA{100, 100, 100, 255}
-	backgroundColor            = color.RGBA{40, 40, 40, 255}
-	carNodeColor               = color.RGBA{70, 130, 220, 255}
-	pedestrianNodeColor        = color.RGBA{150, 100, 150, 255}
-	carNodePreviewColor        = color.RGBA{90, 150, 250, 75}
-	pedestrianNodePreviewColor = color.RGBA{170, 120, 170, 75}
-	nodeSelectedColor          = color.RGBA{120, 170, 255, 150}
-	carArcColor                = color.RGBA{255, 100, 100, 255}
-	pedestrianArcColor         = color.RGBA{150, 150, 100, 255}
-	arcPreviewColor            = color.RGBA{200, 130, 130, 255}
-	hoveredNodeColor           = color.RGBA{200, 80, 200, 150}
-	confirmBoxColor            = color.RGBA{55, 55, 55, 255}
-	carHitboxColor             = color.RGBA{100, 180, 120, 255}
-	carFovColor                = color.RGBA{60, 100, 80, 255}
-	pedestrianHitboxColor      = color.RGBA{160, 210, 190, 255}
-	pedestrianFovColor         = color.RGBA{160, 200, 180, 255}
+	//interface
+	buttonColor      = color.RGBA{139, 162, 144, 255}
+	buttonColorHover = color.RGBA{113, 142, 120, 255}
+	backgroundColor  = color.RGBA{222, 216, 204, 255}
+	confirmBoxColor  = color.RGBA{93, 116, 98, 255}
+
+	//nodes
+	carNodeColor         = color.RGBA{128, 171, 161, 255}
+	carNodePreviewColor  = color.RGBA{185, 208, 202, 255}
+	hoveredCarNodeColor  = color.RGBA{185, 208, 203, 150}
+	selectedCarNodeColor = color.RGBA{130, 171, 162, 150}
+
+	pedestrianNodeColor         = color.RGBA{202, 121, 81, 255}
+	pedestrianNodePreviewColor  = color.RGBA{217, 159, 130, 255}
+	hoveredPedestrianNodeColor  = color.RGBA{217, 159, 130, 150}
+	selectedPedestrianNodeColor = color.RGBA{195, 105, 60, 150}
+
+	//arcs
+	carArcColor                = color.RGBA{65, 98, 90, 255}
+	carArcPreviewColor         = color.RGBA{65, 98, 90, 255}
+	selectedCarArcColor        = color.RGBA{65, 98, 90, 200}
+	pedestrianArcColor         = color.RGBA{125, 67, 38, 255}
+	pedestrianArcPreviewColor  = color.RGBA{125, 67, 38, 255}
+	selectedPedestrianArcColor = color.RGBA{125, 67, 38, 200}
+
+	//agents
+	carHitboxColor        = color.RGBA{100, 180, 120, 255}
+	carFovColor           = color.RGBA{60, 100, 80, 255}
+	pedestrianHitboxColor = color.RGBA{160, 210, 190, 255}
+	pedestrianFovColor    = color.RGBA{160, 200, 180, 255}
 )
+
+type Game struct {
+	carGraph              *graph.Graph
+	pedestrianGraph       *graph.Graph
+	cars                  []carSprite
+	carImgs               []*ebiten.Image
+	pedestrians           []pedestrianSprite
+	pedestrianImgs        []*ebiten.Image
+	creativeButton        *Button
+	createNodeorArcButton *Button
+	deleteButton          *Button
+	deleteGraphButton     *Button
+	confirmDeleteButton   *Button
+	cancelDeleteButton    *Button
+	graphModeButton       *Button
+	saveButton            *Button
+	loadButton            *Button
+	homeCreativeButton    *Button
+	filesButtons          []*Button
+	homeFilesButtons      []*Button
+	menuState             menuState
+	creativeMode          bool
+	createArc             bool
+	deleteMode            bool
+	carGraphMode          bool
+	showDebug             bool
+	homeScreen            bool
+	nodeStart             *graph.Node
+	nodeSelected          *graph.Node
+	arcSelected           *graph.Arc
+	confirmAction         func()
+	confirmText           string
+}
 
 type fileSave struct {
 	label string
@@ -104,36 +158,6 @@ type pedestrianSprite struct {
 	img        *ebiten.Image
 }
 
-type Game struct {
-	carGraph              *graph.Graph
-	pedestrianGraph       *graph.Graph
-	cars                  []carSprite
-	carImgs               []*ebiten.Image
-	pedestrians           []pedestrianSprite
-	pedestrianImgs        []*ebiten.Image
-	creativeButton        *Button
-	createNodeorArcButton *Button
-	deleteButton          *Button
-	deleteGraphButton     *Button
-	confirmDeleteButton   *Button
-	cancelDeleteButton    *Button
-	graphModeButton       *Button
-	saveButton            *Button
-	loadButton            *Button
-	filesButtons          []*Button
-	menuState             menuState
-	creativeMode          bool
-	createArc             bool
-	deleteMode            bool
-	carGraphMode          bool
-	showDebug             bool
-	nodeStart             *graph.Node
-	nodeSelected          *graph.Node
-	arcSelected           *graph.Arc
-	confirmAction         func()
-	confirmText           string
-}
-
 func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
 	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	for _, car := range cars {
@@ -143,30 +167,21 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 		g.AddPedestrian(pedestrian)
 	}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
-	g.createNodeorArcButton = NewButton(ButtonX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
-	g.deleteButton = NewButton(ButtonX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
+	g.createNodeorArcButton = NewButton(ButtonCreateX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
+	g.deleteButton = NewButton(ButtonDeleteX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
 	g.graphModeButton = NewButton(ButtonGraphModeX, ButtonGraphModeY, ButtonW, ButtonH, LabelCarGraph, func() { g.setGraphMode() }, buttonColor, buttonColorHover)
-	g.deleteGraphButton = NewButton(ButtonX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.askConfirm(LabelConfirmBox, g.deleteGraphFunc) }, buttonColor, buttonColorHover)
+	g.deleteGraphButton = NewButton(ButtonCreateX, ButtonDeleteGraphY, ButtonW, ButtonH, LabelDeleteGraph, func() { g.askConfirm(LabelConfirmBox, g.deleteGraphFunc) }, buttonColor, buttonColorHover)
 	g.confirmDeleteButton = NewButton(ButtonConfirmYesX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelConfirmDelete, func() { g.validateConfirm() }, buttonColor, buttonColorHover)
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.confirmAction = nil }, buttonColor, buttonColorHover)
-	g.saveButton = NewButton(ButtonX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
-	g.loadButton = NewButton(ButtonX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
+	g.saveButton = NewButton(ButtonSaveX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
+	g.loadButton = NewButton(ButtonLoadX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
 	for i, file := range filesSave {
 		path := file.path
-		y := float32(ButtonSaveY + i*ButtonFileSpacing)
-		g.filesButtons = append(g.filesButtons, NewButton(ButtonGraphModeX, y, ButtonW, ButtonH, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
+		y := float32(FileMenuY + i*ButtonFileSpacing)
+		g.filesButtons = append(g.filesButtons, NewButton(FileMenuX, y, ButtonW, ButtonH-10, file.label, func() { g.chooseFile(path) }, buttonColor, buttonColorHover))
 	}
+	g.initHome()
 	return g
-}
-
-func (g *Game) AddCar(c *agt.Car) {
-	img := g.carImgs[rand.IntN(len(g.carImgs))] // permet d'avoir une couleur au hasard
-	g.cars = append(g.cars, carSprite{car: c, img: img})
-}
-
-func (g *Game) AddPedestrian(p *agt.Pedestrian) {
-	img := g.pedestrianImgs[rand.IntN(len(g.pedestrianImgs))]
-	g.pedestrians = append(g.pedestrians, pedestrianSprite{pedestrian: p, img: img})
 }
 
 func (g *Game) setCreativeMode() {
@@ -252,27 +267,37 @@ func (g *Game) deleteGraphFunc() {
 	}
 }
 
-func settingsHeight(nbButtons int) int {
-	return (nbButtons-1)*SpaceBetweenButtons + ButtonH + 2*SettingsMargins
+func (b *Button) contains(x, y int) bool {
+	fx, fy := float32(x), float32(y)
+	isContained := fx >= b.x && fx <= b.x+b.w && fy >= b.y && fy <= b.y+b.h
+	return isContained
 }
 
-func (g *Game) isGraphModeButtonHovered() bool {
+func (g *Game) displayedButtons() []*Button {
+	buttons := []*Button{g.creativeButton}
 	if !g.creativeMode {
-		return false
+		return buttons
 	}
-	mouseX, mouseY := ebiten.CursorPosition()
-	graphModeHovered := mouseX >= ButtonGraphModeX && mouseX <= ButtonGraphModeX+ButtonW && mouseY >= ButtonGraphModeY && mouseY <= ButtonGraphModeY+ButtonH
-	return graphModeHovered
+	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton)
+	if g.deleteMode {
+		buttons = append(buttons, g.deleteGraphButton)
+	} else {
+		buttons = append(buttons, g.createNodeorArcButton)
+	}
+	if g.menuState != menuHidden {
+		buttons = append(buttons, g.filesButtons...)
+	}
+	return buttons
 }
 
-func (g *Game) isSettingsHovered() bool {
-	nb := 1
-	if g.creativeMode {
-		nb = NbSettingsButton
-	}
+func (g *Game) isButtonsHovered() bool {
 	mouseX, mouseY := ebiten.CursorPosition()
-	settingsHovered := mouseX >= SettingsX && mouseX <= SettingsX+SettingsW && mouseY >= SettingsY && mouseY <= SettingsY+settingsHeight(nb)
-	return settingsHovered
+	for _, button := range g.displayedButtons() {
+		if button.contains(mouseX, mouseY) {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
@@ -284,6 +309,10 @@ func (g *Game) nodeUnderCursor(x, y float32) *graph.Node {
 }
 
 func (g *Game) Update() error {
+	if g.homeScreen {
+		g.updateHome()
+		return nil
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
 		g.showDebug = !g.showDebug
 	}
@@ -293,6 +322,7 @@ func (g *Game) Update() error {
 		return nil
 	}
 	menuOpen := g.menuState != menuHidden
+	overButtons := g.isButtonsHovered()
 	g.creativeButton.Update()
 	if g.creativeMode {
 		g.updateFileMenu()
@@ -306,13 +336,17 @@ func (g *Game) Update() error {
 			g.createNodeorArcButton.Update()
 		}
 	}
-	if !menuOpen && !g.isSettingsHovered() && !g.isGraphModeButtonHovered() {
+	if !menuOpen && !overButtons {
 		g.HandleEditInput()
 	}
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
+	if g.homeScreen {
+		g.drawHome(screen)
+		return
+	}
 	screen.Fill(backgroundColor)
 	drawArcs(screen, g.carGraph.GetArcs(), carArcColor)
 	drawArcs(screen, g.pedestrianGraph.GetArcs(), pedestrianArcColor)
@@ -351,9 +385,17 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				arc = g.pedestrianGraph.IsThereArc(float32(mouseX), float32(mouseY), ThresholdArc)
 			}
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
 			} else if arc != nil {
-				selectedArc(screen, arc, 3, arcPreviewColor)
+				if g.carGraphMode {
+					selectedArc(screen, arc, 3, selectedCarArcColor)
+				} else {
+					selectedArc(screen, arc, 3, selectedPedestrianArcColor)
+				}
 			}
 		} else if g.createArc {
 			mouseX, mouseY := ebiten.CursorPosition()
@@ -364,10 +406,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				node = g.pedestrianGraph.IsThereNode(float32(mouseX), float32(mouseY), 0)
 			}
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
 			}
 			if g.nodeStart != nil {
-				drawArcPreview(screen, g.nodeStart)
+				if g.carGraphMode {
+					drawArcPreview(screen, g.nodeStart, carArcPreviewColor)
+				} else {
+					drawArcPreview(screen, g.nodeStart, pedestrianArcPreviewColor)
+				}
 			}
 		} else {
 			mouseX, mouseY := ebiten.CursorPosition()
@@ -379,17 +429,30 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 
 			if node != nil {
-				hoveredNode(screen, node.GetPose(), float32(node.GetRadius()))
-			} else if g.menuState == menuHidden && !g.isSettingsHovered() && !g.isGraphModeButtonHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
+				if g.carGraphMode {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredCarNodeColor)
+				} else {
+					hoveredNode(screen, node.GetPose(), float32(node.GetRadius()), hoveredPedestrianNodeColor)
+				}
+			} else if g.menuState == menuHidden && !g.isButtonsHovered() && g.nodeUnderCursor(float32(mouseX), float32(mouseY)) == nil {
 				drawNodePreview(screen, g.carGraphMode)
 			}
 		}
 
 		if g.nodeSelected != nil {
-			drawNodeSelected(screen, g.nodeSelected)
+			if g.carGraphMode {
+				drawNodeSelected(screen, g.nodeSelected, selectedCarNodeColor)
+			} else {
+				drawNodeSelected(screen, g.nodeSelected, selectedPedestrianNodeColor)
+			}
 		}
+
 		if g.arcSelected != nil {
-			selectedArc(screen, g.arcSelected, 3, arcPreviewColor)
+			if g.carGraphMode {
+				selectedArc(screen, g.arcSelected, 3, carArcPreviewColor)
+			} else {
+				selectedArc(screen, g.arcSelected, 3, pedestrianArcPreviewColor)
+			}
 		}
 
 		if g.deleteMode {

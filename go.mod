@@ -5,6 +5,7 @@ go 1.26.8
 require (
 	github.com/beefsack/go-astar v0.0.0-20200827232313-4ecf9e304482
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
+	golang.org/x/image v0.45.0
 )
 
 require (

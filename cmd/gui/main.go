@@ -8,7 +8,6 @@ import (
 	"project/internal/graph"
 	"project/internal/gui"
 	"project/internal/obj"
-	"sync"
 	"time"
 
 	"project/internal/agt"
@@ -169,17 +168,20 @@ func main() {
 	}
 
 	envC := make(chan com.EnvRequest)
-
+	inboxes := []chan com.Order{}
+	outboxes := []chan com.Report{}
 	for i, pos := range spawnPositions {
-		inbox := make(chan com.Order)
+		inboxes = append(inboxes, make(chan com.Order))
+		outboxes = append(outboxes, make(chan com.Report))
 
-		p := agt.NewPedestrian(i, pos, hitbox, 1, 7, 1, minPedestrianFov, maxPedestrianFov, inbox, envC)
+		p := agt.NewPedestrian(i, pos, hitbox, 1, 7, 1, minPedestrianFov, maxPedestrianFov, inboxes[len(inboxes)-1], envC)
 		p.SetItinary(pedChemin1)
 		pedestrians = append(pedestrians, p)
 	}
 	fmt.Println("Nombre de piétons :", len(pedestrians))
 
 	for _, p := range pedestrians {
+		go p.Start()
 		agents = append(agents, p)
 	}
 
@@ -196,23 +198,21 @@ func main() {
 		fmt.Println("Start")
 
 		for i := range 100000 {
-			fmt.Println("Range :", i)
-			e.UpdateAgentsGrid()
-			var wg sync.WaitGroup
-			for _, a := range agents {
-				a.Percept()
-			}
-			for _, a := range agents {
-				a.Deliberate()
-			}
-			for _, a := range agents {
-				a.Act()
-			}
-			for _, a := range agents {
-				fmt.Println(a)
-			}
+			log.Println("Range :", i)
 
-			wg.Wait()
+			e.Update(agents)
+			log.Println("Env update done")
+
+			for i, ib := range inboxes {
+				log.Println(i)
+				ib <- com.NewOrder(com.Play, outboxes[i])
+			}
+			log.Println("Orders sent")
+
+			for _, ob := range outboxes {
+				<-ob
+			}
+			log.Println("Responses received")
 		}
 
 	}()

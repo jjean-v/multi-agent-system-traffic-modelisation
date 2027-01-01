@@ -2,11 +2,13 @@ package gui
 
 import (
 	"image/color"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"project/internal/agt"
+	"project/internal/com"
 	"project/internal/graph"
 )
 
@@ -27,6 +29,10 @@ const (
 	LabelPedestrianGraph = "Pedestrian Graph Mode"
 	LabelSaveGraph       = "Save Graph"
 	LabelLoadGraph       = "Load Graph"
+	LabelStartSimulation = "Start Simulation"
+	LabelStopSimulation  = "Stop Simulation"
+	LabelAddCar          = "Add Car"
+	LabelAddPedestrian   = "Add Pedestrian"
 	ThresholdArc         = 10
 	Radius               = 25
 
@@ -48,6 +54,8 @@ const (
 	ButtonDeleteGraphY  = ButtonY
 	ButtonSaveY         = ButtonY
 	ButtonLoadY         = ButtonY
+	ButtonSimuX         = 20
+	ButtonSimuY         = 20
 
 	ButtonFileSpacing = 40
 	FileBoxH          = 170
@@ -103,9 +111,11 @@ var (
 type Game struct {
 	carGraph              *graph.Graph
 	pedestrianGraph       *graph.Graph
-	cars                  []carSprite
+	getAgents             func() []agt.Agent
+	simuIn                chan com.SimuRequest
+	envIn                 chan com.EnvRequest
+	agentSprites          map[int]*ebiten.Image
 	carImgs               []*ebiten.Image
-	pedestrians           []pedestrianSprite
 	pedestrianImgs        []*ebiten.Image
 	creativeButton        *Button
 	createNodeorArcButton *Button
@@ -117,6 +127,9 @@ type Game struct {
 	saveButton            *Button
 	loadButton            *Button
 	homeCreativeButton    *Button
+	startStopButton       *Button
+	addCarButton          *Button
+	addPedestrianButton   *Button
 	filesButtons          []*Button
 	homeFilesButtons      []*Button
 	menuState             menuState
@@ -126,6 +139,7 @@ type Game struct {
 	carGraphMode          bool
 	showDebug             bool
 	homeScreen            bool
+	simuRunning           bool
 	nodeStart             *graph.Node
 	nodeSelected          *graph.Node
 	arcSelected           *graph.Arc
@@ -158,14 +172,8 @@ type pedestrianSprite struct {
 	img        *ebiten.Image
 }
 
-func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
-	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
-	for _, car := range cars {
-		g.AddCar(car)
-	}
-	for _, pedestrian := range pedestrians {
-		g.AddPedestrian(pedestrian)
-	}
+func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, getAgents func() []agt.Agent, simuIn chan com.SimuRequest, envIn chan com.EnvRequest) *Game {
+	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, getAgents: getAgents, simuIn: simuIn, envIn: envIn, agentSprites: make(map[int]*ebiten.Image), carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonCreateX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	g.deleteButton = NewButton(ButtonDeleteX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
@@ -175,6 +183,9 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.confirmAction = nil }, buttonColor, buttonColorHover)
 	g.saveButton = NewButton(ButtonSaveX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
 	g.loadButton = NewButton(ButtonLoadX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
+	g.startStopButton = NewButton(ButtonSimuX, ButtonSimuY, ButtonW, ButtonH, LabelStartSimulation, func() { g.enableSimulation() }, buttonColor, buttonColorHover)
+	g.addCarButton = NewButton(ButtonSimuX+StepBetweenButtons, ButtonSimuY, ButtonW, ButtonH, LabelAddCar, func() { g.addCar() }, buttonColor, buttonColorHover)
+	g.addPedestrianButton = NewButton(ButtonSimuX+2*StepBetweenButtons, ButtonSimuY, ButtonW, ButtonH, LabelAddPedestrian, func() { g.addPedestrian() }, buttonColor, buttonColorHover)
 	for i, file := range filesSave {
 		path := file.path
 		y := float32(FileMenuY + i*ButtonFileSpacing)
@@ -182,6 +193,22 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 	}
 	g.initHome()
 	return g
+}
+
+func (g *Game) agents() []agt.Agent {
+	if g.getAgents == nil {
+		return nil
+	}
+	return g.getAgents()
+}
+
+func (g *Game) spriteForAgent(id int, imgs []*ebiten.Image) *ebiten.Image {
+	image, err := g.agentSprites[id]
+	if !err {
+		img = imgs[rand.IntN(len(imgs))]
+		g.agentSprites[id] = img
+	}
+	return
 }
 
 func (g *Game) setCreativeMode() {

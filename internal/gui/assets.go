@@ -3,8 +3,6 @@ package gui
 import (
 	"embed"
 	"log"
-	"math/rand/v2"
-	"project/internal/agt"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -64,14 +62,4 @@ func loadPedestrianImages() []*ebiten.Image {
 		log.Fatal("aucune image de piétons dans assets/pedestrians")
 	}
 	return imgs
-}
-
-func (g *Game) AddCar(c *agt.Car) {
-	img := g.carImgs[rand.IntN(len(g.carImgs))]
-	g.cars = append(g.cars, carSprite{car: c, img: img})
-}
-
-func (g *Game) AddPedestrian(p *agt.Pedestrian) {
-	img := g.pedestrianImgs[rand.IntN(len(g.pedestrianImgs))]
-	g.pedestrians = append(g.pedestrians, pedestrianSprite{pedestrian: p, img: img})
 }

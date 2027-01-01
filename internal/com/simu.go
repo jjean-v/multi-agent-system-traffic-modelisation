@@ -12,7 +12,10 @@ const (
 	SIMU_AddRoad SimuRequestType = iota
 	SIMU_AddRoundabout
 	SIMU_AddRoadSign
+	SIMU_PlaceRoadSignNear
 	SIMU_AddWall
+	SIMU_MoveObject
+	SIMU_CreateTrafficLightGroup
 	SIMU_RemoveObject
 	SIMU_GetObjects
 	SIMU_InitAgents
@@ -64,6 +67,25 @@ type AddRoadSignParams struct {
 	Pos   graph.Vec2f
 	ArcID uint
 	Tags  []obj.Tag
+}
+
+type PlaceRoadSignNearParams struct {
+	Pos     graph.Vec2f
+	MaxDist float32
+	Tags    []obj.Tag
+}
+
+type MoveObjectParams struct {
+	ID  int
+	Pos graph.Vec2f
+}
+
+type CreateTrafficLightGroupParams struct {
+	Name   string
+	Green  float64
+	Orange float64
+	AllRed float64
+	Phases [][]int
 }
 
 type AddWallParams struct {

@@ -62,6 +62,44 @@ func (sms *SimuMicroService) run() {
 			}
 			req.Out <- *com.NewSimuResponse(com.SimuObjectCreated, rs)
 
+		case com.SIMU_PlaceRoadSignNear:
+			p, ok := req.Data.(com.PlaceRoadSignNearParams)
+			if !ok {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "Invalid PlaceRoadSignNearParams")
+				continue
+			}
+			rs := sms.simu.PlaceRoadSignNear(p.Pos, p.MaxDist, p.Tags...)
+			if rs == nil {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "No arc found near position")
+				continue
+			}
+			req.Out <- *com.NewSimuResponse(com.SimuObjectCreated, rs)
+
+		case com.SIMU_MoveObject:
+			p, ok := req.Data.(com.MoveObjectParams)
+			if !ok {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "Invalid MoveObjectParams")
+				continue
+			}
+			if !sms.simu.MoveObject(p.ID, p.Pos) {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "Failed to move object")
+				continue
+			}
+			req.Out <- *com.NewSimuResponse(com.SimuOK, true)
+
+		case com.SIMU_CreateTrafficLightGroup:
+			p, ok := req.Data.(com.CreateTrafficLightGroupParams)
+			if !ok {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "Invalid CreateTrafficLightGroupParams")
+				continue
+			}
+			g := sms.simu.CreateTrafficLightGroup(p.Name, p.Green, p.Orange, p.AllRed, p.Phases...)
+			if g == nil {
+				req.Out <- *com.NewSimuResponse(com.SimuError, "Failed to create traffic light group")
+				continue
+			}
+			req.Out <- *com.NewSimuResponse(com.SimuObjectCreated, g)
+
 		case com.SIMU_AddWall:
 			p, ok := req.Data.(com.AddWallParams)
 			if !ok {

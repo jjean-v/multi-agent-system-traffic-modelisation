@@ -384,3 +384,87 @@ func TestWallAndInitAndMicroService(t *testing.T) {
 		t.Fatalf("expected 1 wall after load, got %d", len(loaded.GetObjectsByTag("Wall")))
 	}
 }
+
+func TestTrafficLightGroupSync(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+
+	n1 := g.CreateNode(0, 0, 10)
+	n2 := g.CreateNode(100, 0, 10)
+	n3 := g.CreateNode(50, -50, 10)
+	n4 := g.CreateNode(50, 50, 10)
+	s.AddRoad(n1.GetId(), n2.GetId())
+	s.AddRoad(n3.GetId(), n4.GetId())
+
+	ew := s.PlaceRoadSignNear(graph.NewVec2f(40, 0), 10, "RoadSign.TrafficLight")
+	ns := s.PlaceRoadSignNear(graph.NewVec2f(50, -10), 10, "RoadSign.TrafficLight")
+	if ew == nil || ns == nil {
+		t.Fatal("PlaceRoadSignNear should find the arcs")
+	}
+
+	grp := s.CreateTrafficLightGroup("Carrefour", 4, 1, 1, []int{ew.GetId()}, []int{ns.GetId()})
+	if grp == nil {
+		t.Fatal("CreateTrafficLightGroup should succeed")
+	}
+	if ew.GetState() != obj.SignStateGreen || ns.GetState() != obj.SignStateRed {
+		t.Fatalf("expected ew=green ns=red, got %s / %s", ew.GetState(), ns.GetState())
+	}
+
+	s.Update(4)
+	if ew.GetState() != obj.SignStateOrange || ns.GetState() != obj.SignStateRed {
+		t.Fatalf("expected ew=orange ns=red, got %s / %s", ew.GetState(), ns.GetState())
+	}
+
+	s.Update(1)
+	if ew.GetState() != obj.SignStateRed || ns.GetState() != obj.SignStateRed {
+		t.Fatalf("expected all_red, got %s / %s", ew.GetState(), ns.GetState())
+	}
+
+	s.Update(1)
+	if ew.GetState() != obj.SignStateRed || ns.GetState() != obj.SignStateGreen {
+		t.Fatalf("expected ew=red ns=green, got %s / %s", ew.GetState(), ns.GetState())
+	}
+
+	// Sauvegarde / chargement des groupes
+	savePath := filepath.Join(t.TempDir(), "lights_save.json")
+	if err := s.SaveToFile(savePath); err != nil {
+		t.Fatalf("SaveToFile failed: %v", err)
+	}
+	loaded, err := LoadFromFile(savePath)
+	if err != nil {
+		t.Fatalf("LoadFromFile failed: %v", err)
+	}
+	if len(loaded.GetTrafficLightGroups()) != 1 {
+		t.Fatalf("expected 1 light group after load, got %d", len(loaded.GetTrafficLightGroups()))
+	}
+
+	// Suppression d'un feu -> retiré du groupe
+	s.RemoveObject(ew.GetId())
+	if len(grp.Phases[0]) != 0 {
+		t.Fatalf("expected removed light to be cleaned from group, got %v", grp.Phases[0])
+	}
+}
+
+func TestMoveObjectAndPlaceNearFail(t *testing.T) {
+	s := NewSimulation()
+	g := s.GetGraph()
+	n1 := g.CreateNode(0, 0, 10)
+	n2 := g.CreateNode(100, 0, 10)
+	s.AddRoad(n1.GetId(), n2.GetId())
+
+	if s.PlaceRoadSignNear(graph.NewVec2f(500, 500), 10, "RoadSign.Stop") != nil {
+		t.Fatal("PlaceRoadSignNear should return nil far from any arc")
+	}
+
+	w := s.AddWall(graph.NewVec2f(10, 10), 20, 20)
+	if !s.MoveObject(w.GetId(), graph.NewVec2f(50, 60)) {
+		t.Fatal("MoveObject should move wall")
+	}
+	pos := w.GetPos()
+	if pos.GetX() != 50 || pos.GetY() != 60 {
+		t.Fatalf("expected wall at (50, 60), got %v", pos)
+	}
+	if s.MoveObject(9999, graph.NewVec2f(0, 0)) {
+		t.Fatal("MoveObject should return false for unknown id")
+	}
+}

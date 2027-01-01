@@ -38,8 +38,9 @@ type ObjectData struct {
 }
 
 type SimulationData struct {
-	Graph   graph.GraphData `json:"graph"`
-	Objects []ObjectData    `json:"objects"`
+	Graph       graph.GraphData      `json:"graph"`
+	Objects     []ObjectData         `json:"objects"`
+	LightGroups []*TrafficLightGroup `json:"lightGroups,omitempty"`
 }
 
 func tagsToStrings(tags []obj.Tag) []string {
@@ -60,8 +61,9 @@ func stringsToTags(raw []string) []obj.Tag {
 
 func (s *Simulation) ExportSimulation() ([]byte, error) {
 	data := SimulationData{
-		Graph:   s.graph.ToGraphData(),
-		Objects: make([]ObjectData, 0, len(s.objects)),
+		Graph:       s.graph.ToGraphData(),
+		Objects:     make([]ObjectData, 0, len(s.objects)),
+		LightGroups: s.lightGroups,
 	}
 
 	for _, o := range s.objects {
@@ -166,6 +168,16 @@ func ImportSimulation(raw []byte) (*Simulation, error) {
 		}
 
 		sim.AddObject(created)
+	}
+
+	for _, g := range data.LightGroups {
+		if g == nil {
+			continue
+		}
+		if g.ID >= sim.nextLightGroupID {
+			sim.nextLightGroupID = g.ID + 1
+		}
+		sim.lightGroups = append(sim.lightGroups, g)
 	}
 
 	sim.CleanupOrphans()

@@ -22,23 +22,26 @@ type Updatable interface {
 }
 
 type Simulation struct {
-	graph           graph.Graph
-	pedestrianGraph *graph.Graph
-	objects         []obj.Object
-	nextObjectID    int
-	agents          []agt.Agent
-	nextAgentID     int
-	env             *env.Environment
-	running         bool
-	lastTick        time.Time
-	stopChan        chan struct{}
+	graph            graph.Graph
+	pedestrianGraph  *graph.Graph
+	objects          []obj.Object
+	nextObjectID     int
+	lightGroups      []*TrafficLightGroup
+	nextLightGroupID int
+	agents           []agt.Agent
+	nextAgentID      int
+	env              *env.Environment
+	running          bool
+	lastTick         time.Time
+	stopChan         chan struct{}
 }
 
 func NewSimulation() *Simulation {
 	return &Simulation{
-		graph:   graph.NewGraph(),
-		objects: make([]obj.Object, 0),
-		agents:  make([]agt.Agent, 0),
+		graph:       graph.NewGraph(),
+		objects:     make([]obj.Object, 0),
+		lightGroups: make([]*TrafficLightGroup, 0),
+		agents:      make([]agt.Agent, 0),
 	}
 }
 
@@ -160,6 +163,7 @@ func (s *Simulation) CleanupOrphans() {
 		}
 	}
 	s.objects = kept
+	s.cleanupTrafficLightGroups()
 	s.SyncEnvironment()
 }
 
@@ -194,7 +198,11 @@ func (s *Simulation) GetRoadSignsByArc(arcID uint) []*obj.RoadSign {
 }
 
 func (s *Simulation) Update(dt float64) {
+	s.updateTrafficLightGroups(dt)
 	for _, o := range s.objects {
+		if s.isControlledByGroup(o.GetId()) {
+			continue
+		}
 		if u, ok := o.(Updatable); ok {
 			u.Update(dt)
 		}
@@ -264,6 +272,30 @@ func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *
 	s.objects = append(s.objects, rs)
 	s.SyncEnvironment()
 	return rs
+}
+
+func (s *Simulation) PlaceRoadSignNear(pos graph.Vec2f, maxDist float32, tags ...obj.Tag) *obj.RoadSign {
+	arc := s.graph.IsThereArc(pos.GetX(), pos.GetY(), maxDist)
+	if arc == nil {
+		return nil
+	}
+	return s.AddRoadSign(pos, arc.GetId(), tags...)
+}
+
+func (s *Simulation) MoveObject(id int, newPos graph.Vec2f) bool {
+	target := s.GetObjectByID(id)
+	if target == nil {
+		return false
+	}
+	if rb, ok := target.(*obj.Roundabout); ok {
+		return s.MoveRoundabout(rb, newPos)
+	}
+	if movable, ok := target.(interface{ SetPos(graph.Vec2f) }); ok {
+		movable.SetPos(newPos)
+		s.SyncEnvironment()
+		return true
+	}
+	return false
 }
 
 func (s *Simulation) findClosestNodeID(ids []uint, pos graph.Vec2f) (uint, bool) {

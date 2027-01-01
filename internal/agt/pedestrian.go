@@ -2,7 +2,6 @@ package agt
 
 import (
 	"fmt"
-	"log"
 	"math"
 	"math/rand/v2"
 	"project/internal/com"
@@ -44,7 +43,7 @@ func NewPedestrian(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbo
 }
 
 func (p *Pedestrian) Percept() {
-	log.Println("Pedestrian :", p.id, "Is Percepting")
+	// log.Println("Pedestrian :", p.id, "Is Percepting")
 
 	p.memory.Clear()
 	p.updateAgentsAroundMeMemory()
@@ -78,7 +77,7 @@ func (p *Pedestrian) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 }
 
 func (p *Pedestrian) Deliberate() {
-	log.Println("Pedestrian :", p.id, "Is Deliberating")
+	// log.Println("Pedestrian :", p.id, "Is Deliberating")
 
 	nextPos := p.computeNextPosition()
 
@@ -89,7 +88,7 @@ func (p *Pedestrian) Deliberate() {
 }
 
 func (p *Pedestrian) Act() {
-	log.Println("Pedestrian :", p.id, "Is Acting")
+	// log.Println("Pedestrian :", p.id, "Is Acting")
 	p.pos = p.memory.nextPos
 }
 

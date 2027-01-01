@@ -2,7 +2,6 @@ package agt
 
 import (
 	"fmt"
-	"log"
 	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/utils"
@@ -44,15 +43,15 @@ func NewCar(id int, pos, speed graph.Vec2f, fov utils.FieldOfVision, inbox chan 
 }
 
 func (c *Car) Percept() {
-	log.Println("Car :", c.id, "Is Percepting")
+	// log.Println("Car :", c.id, "Is Percepting")
 }
 
 func (c *Car) Deliberate() {
-	log.Println("Car :", c.id, "Is Deliberating")
+	// log.Println("Car :", c.id, "Is Deliberating")
 }
 
 func (c *Car) Act() {
-	log.Println("Car :", c.id, "Is Acting")
+	// log.Println("Car :", c.id, "Is Acting")
 }
 
 func (c *Car) String() string {

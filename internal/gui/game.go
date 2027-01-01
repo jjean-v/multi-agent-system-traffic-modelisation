@@ -205,10 +205,10 @@ func (g *Game) agents() []agt.Agent {
 func (g *Game) spriteForAgent(id int, imgs []*ebiten.Image) *ebiten.Image {
 	image, err := g.agentSprites[id]
 	if !err {
-		img = imgs[rand.IntN(len(imgs))]
-		g.agentSprites[id] = img
+		image = imgs[rand.IntN(len(imgs))]
+		g.agentSprites[id] = image
 	}
-	return
+	return image
 }
 
 func (g *Game) setCreativeMode() {
@@ -305,7 +305,7 @@ func (g *Game) displayedButtons() []*Button {
 	if !g.creativeMode {
 		return buttons
 	}
-	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton)
+	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton, g.addCarButton, g.addPedestrianButton, g.startStopButton)
 	if g.deleteMode {
 		buttons = append(buttons, g.deleteGraphButton)
 	} else {
@@ -314,6 +314,7 @@ func (g *Game) displayedButtons() []*Button {
 	if g.menuState != menuHidden {
 		buttons = append(buttons, g.filesButtons...)
 	}
+
 	return buttons
 }
 
@@ -351,6 +352,9 @@ func (g *Game) Update() error {
 	menuOpen := g.menuState != menuHidden
 	overButtons := g.isButtonsHovered()
 	g.creativeButton.Update()
+	g.startStopButton.Update()
+	g.addCarButton.Update()
+	g.addPedestrianButton.Update()
 	if g.creativeMode {
 		g.updateFileMenu()
 		g.saveButton.Update()
@@ -379,20 +383,25 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	drawArcs(screen, g.pedestrianGraph.GetArcs(), pedestrianArcColor)
 	drawNodes(screen, g.pedestrianGraph.GetNodes(), pedestrianNodeColor)
 	drawNodes(screen, g.carGraph.GetNodes(), carNodeColor)
-	for _, carSprite := range g.cars {
-		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
-	}
-	for _, pedestrianSprite := range g.pedestrians {
-		drawPedestrian(screen, pedestrianSprite.img, pedestrianSprite.pedestrian.GetPos(), pedestrianSprite.pedestrian.GetSpeed())
+	agents := g.agents()
+	for _, agent := range agents {
+		switch a := agent.(type) {
+		case *agt.Car:
+			drawCar(screen, g.spriteForAgent(a.GetId(), g.carImgs), a.GetPos(), a.GetSpeed())
+		case *agt.Pedestrian:
+			drawPedestrian(screen, g.spriteForAgent(a.GetId(), g.pedestrianImgs), a.GetPos(), a.GetSpeed())
+		}
 	}
 	if g.showDebug {
-		for _, c := range g.cars {
-			drawCarHitbox(screen, c.car)
-			drawCarFov(screen, c.car)
-		}
-		for _, p := range g.pedestrians {
-			drawPedestrianHitbox(screen, p.pedestrian)
-			drawPedestrianFov(screen, p.pedestrian)
+		for _, agent := range agents {
+			switch v := agent.(type) {
+			case *agt.Car:
+				drawCarHitbox(screen, v)
+				drawCarFov(screen, v)
+			case *agt.Pedestrian:
+				drawPedestrianHitbox(screen, v)
+				drawPedestrianFov(screen, v)
+			}
 		}
 	}
 
@@ -491,7 +500,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.deleteButton.Draw(screen)
 		g.drawFileMenu(screen)
 	}
-
+	g.startStopButton.Draw(screen)
+	g.addCarButton.Draw(screen)
+	g.addPedestrianButton.Draw(screen)
 	g.creativeButton.Draw(screen)
 	if g.confirmAction != nil {
 		g.drawConfirm(screen)

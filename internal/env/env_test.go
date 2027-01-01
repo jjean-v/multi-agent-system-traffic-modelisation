@@ -37,8 +37,6 @@ func TestEnv(t *testing.T) {
 		return
 	}
 
-	e.Init()
-
 	me := agents[0]
 	agent_around := e.GetAgentsAroundMe(me.GetId(), me.GetPos())
 	objet_around := e.GetObjectsAroundMe(me.GetPos())

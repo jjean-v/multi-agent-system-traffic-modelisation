@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
 const FilePathBF = "saves/rond_point_BF.json"
@@ -79,7 +80,9 @@ func (g *Game) drawFileMenu(screen *ebiten.Image) {
 	if g.menuState == menuSave {
 		label = "Save in:"
 	}
-	ebitenutil.DebugPrintAt(screen, label, ButtonGraphModeX, ButtonSaveY-18)
+	vector.FillRect(screen, FileBoxX, FileBoxY, ConfirmBoxW, FileBoxH, confirmBoxColor, false)
+
+	ebitenutil.DebugPrintAt(screen, label, FileMenuX, FileMenuY-20)
 	for _, button := range g.filesButtons {
 		button.Draw(screen)
 	}

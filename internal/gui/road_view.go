@@ -12,7 +12,7 @@ import (
 
 const (
 	RoadStepBetweenNode = 80
-	LaneOffset          = 30
+	LaneOffset          = 24
 )
 
 type roadState struct {

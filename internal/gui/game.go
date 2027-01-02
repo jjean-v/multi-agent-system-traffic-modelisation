@@ -35,7 +35,7 @@ const (
 	LabelAddCar          = "Add Car"
 	LabelAddPedestrian   = "Add Pedestrian"
 	ThresholdArc         = 10
-	Radius               = 25
+	Radius               = 15
 
 	ButtonW             = 150
 	ButtonH             = 40

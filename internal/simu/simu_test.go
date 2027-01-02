@@ -268,7 +268,7 @@ func TestSimulationEnvironmentSync(t *testing.T) {
 	n2 := g.CreateNode(50, 10, 10)
 	road := s.AddRoad(n1.GetId(), n2.GetId())
 
-	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil)
 	if err != nil {
 		t.Fatalf("CreateEnvironment failed: %v", err)
 	}
@@ -311,7 +311,7 @@ func TestWallAndInitAndMicroService(t *testing.T) {
 	pedGraph.AddConnection(p1.GetId(), p2.GetId())
 	s.SetPedestrianGraph(&pedGraph)
 
-	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, &pedGraph, nil)
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, &pedGraph)
 	if err != nil {
 		t.Fatalf("CreateEnvironment failed: %v", err)
 	}
@@ -471,7 +471,7 @@ func TestMoveObjectAndPlaceNearFail(t *testing.T) {
 
 func TestGraphRequestsAndConcurrentSafety(t *testing.T) {
 	s := NewSimulation()
-	_, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	_, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil)
 	if err != nil {
 		t.Fatalf("CreateEnvironment failed: %v", err)
 	}
@@ -584,7 +584,7 @@ func TestPOINodesInitAndSave(t *testing.T) {
 
 func TestLoadGraphsMicroService(t *testing.T) {
 	s := NewSimulation()
-	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil)
 	if err != nil {
 		t.Fatalf("CreateEnvironment failed: %v", err)
 	}

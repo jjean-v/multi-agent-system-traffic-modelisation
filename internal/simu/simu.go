@@ -29,6 +29,8 @@ type Simulation struct {
 	lightGroups      []*TrafficLightGroup
 	nextLightGroupID int
 	agents           []agt.Agent
+	agentInboxes     []chan com.Order
+	agentOutboxes    []chan com.Report
 	nextAgentID      int
 	env              *env.Environment
 	running          bool
@@ -100,8 +102,8 @@ func (s *Simulation) SyncEnvironment() {
 	s.env.SetAgents(s.agents)
 }
 
-func (s *Simulation) CreateEnvironment(mapSize graph.Vec2f, agents []agt.Agent, pedestrianGraph *graph.Graph, in chan com.Message) (*env.Environment, error) {
-	e, err := env.NewEnvironment(mapSize, agents, s.objects, pedestrianGraph, &s.graph, in)
+func (s *Simulation) CreateEnvironment(mapSize graph.Vec2f, agents []agt.Agent, pedestrianGraph *graph.Graph) (*env.Environment, error) {
+	e, err := env.NewEnvironment(mapSize, agents, s.objects, pedestrianGraph, &s.graph)
 	if err != nil {
 		return nil, err
 	}
@@ -482,31 +484,47 @@ func pickStartAndGoal(nodes []*graph.Node) (*graph.Node, *graph.Node) {
 // Si au moins 2 nœuds ont le tag "POI", départ et but sont choisis parmi eux.
 func (s *Simulation) InitAgents(nbCars int, nbPedestrians int, envChan chan com.EnvRequest) {
 	carNodes := poiNodes(&s.graph)
-	carFov := utils.NewFieldOfVision(120, float32(math.Pi/3))
+	minCarFov := utils.NewFieldOfVision(40, 20*math.Pi/180)
+	maxCarFov := utils.NewFieldOfVision(60, 25*math.Pi/180)
 
 	for i := 0; i < nbCars; i++ {
 		if len(carNodes) == 0 {
 			break
 		}
 		start, goal := pickStartAndGoal(carNodes)
-		car := agt.NewCar(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), carFov, nil)
+		inbox := make(chan com.Order)
+		outbox := make(chan com.Report)
+		car := agt.NewCar(s.nextAgentID, start.GetPose(), 20, 1, 3, 1, minCarFov, maxCarFov, inbox, envChan)
 		s.nextAgentID++
 		car.SetGoal(goal)
 		s.agents = append(s.agents, car)
+		s.agentInboxes = append(s.agentInboxes, inbox)
+		s.agentOutboxes = append(s.agentOutboxes, outbox)
+		if envChan != nil {
+			go car.Start()
+		}
 	}
 
 	pedNodes := poiNodes(s.pedestrianGraph)
-	pedFov := utils.NewFieldOfVision(60, float32(math.Pi/2))
+	minPedFov := utils.NewFieldOfVision(30, 15*math.Pi/180)
+	maxPedFov := utils.NewFieldOfVision(60, 35*math.Pi/180)
 
 	for i := 0; i < nbPedestrians; i++ {
 		if len(pedNodes) == 0 {
 			break
 		}
 		start, goal := pickStartAndGoal(pedNodes)
-		ped := agt.NewPedestrian(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), pedFov, nil, envChan)
+		inbox := make(chan com.Order)
+		outbox := make(chan com.Report)
+		ped := agt.NewPedestrian(s.nextAgentID, start.GetPose(), 10, 1, 3, 1, minPedFov, maxPedFov, inbox, envChan)
 		s.nextAgentID++
 		ped.SetGoal(goal)
 		s.agents = append(s.agents, ped)
+		s.agentInboxes = append(s.agentInboxes, inbox)
+		s.agentOutboxes = append(s.agentOutboxes, outbox)
+		if envChan != nil {
+			go ped.Start()
+		}
 	}
 
 	s.SyncEnvironment()
@@ -530,10 +548,11 @@ func (s *Simulation) ComputeDeltaTime() float64 {
 // Step exécute un pas de simulation avec le delta time dt.
 func (s *Simulation) Step(dt float64) {
 	s.Update(dt)
-	for _, a := range s.agents {
-		a.Percept()
-		a.Deliberate()
-		a.Act()
+	for i, inbox := range s.agentInboxes {
+		inbox <- com.NewOrder(com.Play, s.agentOutboxes[i])
+	}
+	for _, outbox := range s.agentOutboxes {
+		<-outbox
 	}
 	if s.env != nil {
 		s.env.Update(s.agents)

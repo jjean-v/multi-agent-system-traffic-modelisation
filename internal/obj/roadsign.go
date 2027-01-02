@@ -19,6 +19,12 @@ const (
 	defaultRedDuration    = 5.0
 )
 
+const (
+	TagRoadSign               Tag = "RoadSign"
+	TagTrafficLight           Tag = "RoadSign.TrafficLight"
+	TagPedestrianTrafficLight Tag = "RoadSign.TrafficLight.Pedestrian"
+)
+
 type RoadSign struct {
 	BaseObject
 	arcID          uint
@@ -128,10 +134,18 @@ func (rs *RoadSign) currentPhaseDuration() float64 {
 	}
 }
 
+func (rs *RoadSign) IsPedestrianLight() bool {
+	return rs.GetTags().HasTag(TagPedestrianTrafficLight)
+}
+
 func (rs *RoadSign) advanceTrafficLight() {
 	switch rs.state {
 	case SignStateGreen:
-		rs.state = SignStateOrange
+		if rs.IsPedestrianLight() {
+			rs.state = SignStateRed
+		} else {
+			rs.state = SignStateOrange
+		}
 	case SignStateOrange:
 		rs.state = SignStateRed
 	case SignStateRed:

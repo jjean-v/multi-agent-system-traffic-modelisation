@@ -106,7 +106,11 @@ func (s *Simulation) applyTrafficLightGroup(g *TrafficLightGroup) {
 		}
 		for _, signID := range phase {
 			if rs, ok := s.GetObjectByID(signID).(*obj.RoadSign); ok {
-				rs.SetState(state)
+				sState := state
+				if sState == obj.SignStateOrange && rs.IsPedestrianLight() {
+					sState = obj.SignStateRed
+				}
+				rs.SetState(sState)
 			}
 		}
 	}

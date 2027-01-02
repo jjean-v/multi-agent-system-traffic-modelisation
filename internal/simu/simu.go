@@ -190,6 +190,15 @@ func (s *Simulation) CleanupOrphans() {
 	s.SyncEnvironment()
 }
 
+func (s *Simulation) roadSignGraph(tags []obj.Tag) *graph.Graph {
+	for _, t := range tags {
+		if t.Matches(obj.TagPedestrianTrafficLight) {
+			return s.pedestrianGraph
+		}
+	}
+	return &s.graph
+}
+
 func (s *Simulation) isObjectValid(o obj.Object) bool {
 	switch v := o.(type) {
 	case *obj.Road:
@@ -197,7 +206,8 @@ func (s *Simulation) isObjectValid(o obj.Object) bool {
 		outNode := s.graph.GetNodeByID(v.GetOutID())
 		return inNode != nil && outNode != nil && inNode.IsConnectedTo(v.GetOutID())
 	case *obj.RoadSign:
-		return s.graph.GetArcByID(v.GetArcID()) != nil
+		g := s.roadSignGraph(v.GetTags().GetTags())
+		return g != nil && g.GetArcByID(v.GetArcID()) != nil
 	case *obj.Roundabout:
 		for _, nodeID := range v.GetNodeIDs() {
 			if s.graph.GetNodeByID(nodeID) != nil {
@@ -330,7 +340,8 @@ func (s *Simulation) AddWall(pos graph.Vec2f, width float32, height float32) *ob
 }
 
 func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *obj.RoadSign {
-	if s.graph.GetArcByID(arcID) == nil {
+	g := s.roadSignGraph(tags)
+	if g == nil || g.GetArcByID(arcID) == nil {
 		return nil
 	}
 	rs := obj.NewRoadSign(s.nextObjectID, pos, arcID, tags...)
@@ -341,7 +352,11 @@ func (s *Simulation) AddRoadSign(pos graph.Vec2f, arcID uint, tags ...obj.Tag) *
 }
 
 func (s *Simulation) PlaceRoadSignNear(pos graph.Vec2f, maxDist float32, tags ...obj.Tag) *obj.RoadSign {
-	arc := s.graph.IsThereArc(pos.GetX(), pos.GetY(), maxDist)
+	g := s.roadSignGraph(tags)
+	if g == nil {
+		return nil
+	}
+	arc := g.IsThereArc(pos.GetX(), pos.GetY(), maxDist)
 	if arc == nil {
 		return nil
 	}

@@ -2,7 +2,6 @@ package agt
 
 import (
 	"fmt"
-	"log"
 	"math"
 	"math/rand/v2"
 	"project/internal/com"
@@ -86,40 +85,11 @@ func (p *Pedestrian) Start() {
 	}
 }
 
-func (p *Pedestrian) waitForOrder() com.Order {
-	order := <-p.inBox
-
-	if order.Type == com.Play {
-		return order
-	} else {
-		fmt.Println("Mauvais ordre, c'est pas bon")
-		return order
-	}
-}
-
-func (p *Pedestrian) updatePerceptionByTemper() {
-	limit := p.baseSpeed
-	fov := p.baseFieldOfVision
-
-	if p.inAHurry {
-		limit *= hurrySpeedFactor
-		fov = fov.Scaled(1, hurryAngleFactor)
-	}
-
-	if p.phone {
-		limit *= phoneSpeedFactor
-		fov = fov.Scaled(phoneRadiusFactor, phoneAngleFactor)
-	}
-
-	p.speedLimit = min(max(limit, p.minSpeed), p.maxSpeed)
-	p.fieldOfVision = fov.Clamped(p.minFieldOfVision, p.maxFieldOfVision)
-}
-
 func (p *Pedestrian) Percept() {
 
 	order := p.waitForOrder()
 
-	log.Println("Pedestrian :", p.id, "Is Percepting")
+	//log.Println("Pedestrian :", p.id, "Is Percepting")
 
 	p.memory.Clear()
 	p.updateAgentsAroundMeMemory()
@@ -170,7 +140,7 @@ func (p *Pedestrian) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 }
 
 func (p *Pedestrian) Deliberate() {
-	log.Println("Pedestrian :", p.id, "Is Deliberating")
+	//log.Println("Pedestrian :", p.id, "Is Deliberating")
 
 	nextPos := p.computeNextPosition()
 
@@ -181,7 +151,7 @@ func (p *Pedestrian) Deliberate() {
 }
 
 func (p *Pedestrian) Act() {
-	log.Println("Pedestrian :", p.id, "Is Acting")
+	//log.Println("Pedestrian :", p.id, "Is Acting")
 	p.pos = p.memory.nextPos
 
 	p.memory.reportChan <- com.NewReport(com.Done)

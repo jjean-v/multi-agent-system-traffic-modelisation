@@ -47,7 +47,7 @@ func drawPedestrianFov(screen *ebiten.Image, pedestrian *agt.Pedestrian) {
 		dir = math.Atan2(float64(speed.GetY()), float64(speed.GetX()))
 	}
 	length := float64(fov.GetRadius())
-	half := float64(fov.GetAngle()) / 2 * math.Pi / 180
+	half := float64(fov.GetAngle())
 
 	x, y := pos.GetX(), pos.GetY()
 	for _, a := range []float64{dir - half, dir + half} {

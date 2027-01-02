@@ -31,6 +31,7 @@ type Agent interface {
 	updateObjectsInMyFovMemory()
 	computeDirectionVec() graph.Vec2f
 	computeNextPosition() graph.Vec2f
+	updatePerceptionByTemper()
 }
 
 type BaseAgent struct {
@@ -213,4 +214,33 @@ func (b *BaseAgent) computeNextPosition() graph.Vec2f {
 
 	b.speed = graph.ClampLength(b.speed.Add(b.acc.Scale(dt)), b.maxSpeed)
 	return b.GetPos().Add(b.speed.Scale(dt))
+}
+
+func (b *BaseAgent) waitForOrder() com.Order {
+	order := <-b.inBox
+
+	if order.Type == com.Play {
+		return order
+	} else {
+		fmt.Println("Mauvais ordre, c'est pas bon")
+		return order
+	}
+}
+
+func (b *BaseAgent) updatePerceptionByTemper() {
+	limit := b.baseSpeed
+	fov := b.baseFieldOfVision
+
+	if b.inAHurry {
+		limit *= hurrySpeedFactor
+		fov = fov.Scaled(1, hurryAngleFactor)
+	}
+
+	if b.phone {
+		limit *= phoneSpeedFactor
+		fov = fov.Scaled(phoneRadiusFactor, phoneAngleFactor)
+	}
+
+	b.speedLimit = min(max(limit, b.minSpeed), b.maxSpeed)
+	b.fieldOfVision = fov.Clamped(b.minFieldOfVision, b.maxFieldOfVision)
 }

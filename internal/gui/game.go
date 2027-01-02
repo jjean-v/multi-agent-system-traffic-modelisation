@@ -42,7 +42,7 @@ const (
 	SpaceBetweenButtons = 40
 	StepBetweenButtons  = ButtonW + SpaceBetweenButtons
 	ButtonY             = ScreenH - ButtonH - 80
-	ButtonX             = (ScreenW - (6*ButtonW + 5*SpaceBetweenButtons)) / 2
+	ButtonX             = (ScreenW - (7*ButtonW + 6*SpaceBetweenButtons)) / 2
 	ButtonDeleteX       = ButtonX + StepBetweenButtons
 	ButtonCreateX       = ButtonX + 2*StepBetweenButtons
 	ButtonSaveX         = ButtonX + 3*StepBetweenButtons

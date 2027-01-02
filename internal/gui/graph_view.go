@@ -29,7 +29,7 @@ func drawNode(screen *ebiten.Image, n *graph.Node, colorNode color.Color) {
 	pos := n.GetPose()
 	x, y := pos.GetX(), pos.GetY()
 	r := float32(n.GetRadius())
-	vector.FillCircle(screen, x, y, r, colorNode, true)
+	vector.FillCircle(screen, x, y, r, colorNode, false)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprint(n.GetId()), int(x)-3, int(y)-8)
 }
 
@@ -40,7 +40,7 @@ func drawArc(screen *ebiten.Image, a *graph.Arc, colorArc color.Color) {
 	xStart, yStart := posStart.GetX(), posStart.GetY()
 	posEnd := nextNode.GetPose()
 	xEnd, yEnd := posEnd.GetX(), posEnd.GetY()
-	vector.StrokeLine(screen, xStart, yStart, xEnd, yEnd, 3, colorArc, true)
+	vector.StrokeLine(screen, xStart, yStart, xEnd, yEnd, 3, colorArc, false)
 
 	dir, err := posEnd.Sub(posStart).GetNormalized()
 	if err != nil {
@@ -54,9 +54,9 @@ func drawArc(screen *ebiten.Image, a *graph.Arc, colorArc color.Color) {
 	left := base.Add(side)
 	right := base.Sub(side)
 
-	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), left.GetX(), left.GetY(), 3, colorArc, true)
-	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
-	vector.StrokeLine(screen, left.GetX(), left.GetY(), right.GetX(), right.GetY(), 3, colorArc, true)
+	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), left.GetX(), left.GetY(), 3, colorArc, false)
+	vector.StrokeLine(screen, tip.GetX(), tip.GetY(), right.GetX(), right.GetY(), 3, colorArc, false)
+	vector.StrokeLine(screen, left.GetX(), left.GetY(), right.GetX(), right.GetY(), 3, colorArc, false)
 }
 
 func drawNodePreview(screen *ebiten.Image, carGraphMode bool) {

@@ -54,7 +54,14 @@ func (g *Game) addRoadSign(pos graph.Vec2f) {
 	}
 	signPos := end.Sub(dir.Scale(55))
 	if g.tool == toolCrosswalk {
-		signPos = pos
+		onRoad := g.carGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc) != nil
+		onPath := g.pedestrianGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc) != nil
+		if onRoad && onPath {
+			g.askSimu(com.SIMU_PlaceRoadSignNear, com.PlaceRoadSignNearParams{
+				Pos: pos, MaxDist: SignMaxDist, Tags: []obj.Tag{tag},
+			})
+		}
+		return
 	}
 	g.askSimu(com.SIMU_PlaceRoadSignNear, com.PlaceRoadSignNearParams{
 		Pos: signPos, MaxDist: SignMaxDist, Tags: []obj.Tag{tag},

@@ -10,6 +10,7 @@ import (
 )
 
 type Agent interface {
+	Start()
 	Percept()
 	Deliberate()
 	Act()
@@ -30,16 +31,24 @@ type Agent interface {
 	updateObjectsInMyFovMemory()
 	computeDirectionVec() graph.Vec2f
 	computeNextPosition() graph.Vec2f
+	updatePerceptionByTemper()
 }
 
 type BaseAgent struct {
 	id int
 
-	pos      graph.Vec2f
-	speed    graph.Vec2f
-	maxSpeed float32
-	acc      graph.Vec2f
-	maxForce float32
+	pos graph.Vec2f
+
+	speed      graph.Vec2f //vecteur vitesse
+	speedLimit float32     // dynamique , recalculée par updateTemper
+	minSpeed   float32     //cst
+	baseSpeed  float32     //cst
+	maxSpeed   float32     //cst
+
+	acc graph.Vec2f
+
+	baseRotationForce float32
+	maxRotationForce  float32
 
 	phone    bool
 	inAHurry bool
@@ -49,12 +58,16 @@ type BaseAgent struct {
 	hitbox      int
 	confortZone int
 
-	fieldOfVision utils.FieldOfVision
-	goal          *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
+	fieldOfVision     utils.FieldOfVision // dynamique, recalculé par updateTemper
+	minFieldOfVision  utils.FieldOfVision //cst
+	baseFieldOfVision utils.FieldOfVision //cst
+	maxFieldOfVision  utils.FieldOfVision //cst
+
+	goal *graph.Node //c'est un point of interest normalement, j'en ai pas besoin pour faire env
 
 	memory Memory
 
-	inBox   chan com.Message
+	inBox   <-chan com.Order
 	envChan chan com.EnvRequest
 }
 
@@ -102,7 +115,7 @@ func (b *BaseAgent) String() string {
 }
 
 func (b *BaseAgent) GetSummary() BaseAgentSummary {
-	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision)
+	return NewBaseAgentSummary(b.id, b.pos, b.speed, b.fieldOfVision, b.hitbox)
 }
 
 func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
@@ -114,16 +127,17 @@ func (b *BaseAgent) askEnv(requestType com.RequestType) com.EnvResponse {
 
 func (b *BaseAgent) updateAgentsAroundMeMemory() {
 	envResp := b.askEnv(com.GET_AgentsAroundMe)
+
 	if envResp.Type != com.AgentsAroundMe {
 		log.Println("Agent :", b.id, "unexpected response type for agents around it")
 		return
 	}
-	agents, ok := envResp.Data.([]Agent)
+	bAS, ok := envResp.Data.([]BaseAgentSummary)
 	if !ok {
 		log.Println("Agent :", b.id, "can't percept agents around it")
 		return
 	}
-	b.memory.SetAgentsAroundMe(agents)
+	b.memory.SetAgentsAroundMe(bAS)
 }
 
 func (b *BaseAgent) updateAgentsInMyFovMemory() {
@@ -132,12 +146,12 @@ func (b *BaseAgent) updateAgentsInMyFovMemory() {
 		log.Println("Agent :", b.id, "unexpected response type for agents in its FOV")
 		return
 	}
-	agents, ok := envResp.Data.([]Agent)
+	bAS, ok := envResp.Data.([]BaseAgentSummary)
 	if !ok {
 		log.Println("Agent :", b.id, "can't percept agents in its FOV")
 		return
 	}
-	b.memory.SetAgentsISee(agents)
+	b.memory.SetAgentsISee(bAS)
 }
 
 func (b *BaseAgent) updateObjectsAroundMeMemory() {
@@ -195,9 +209,38 @@ func (b *BaseAgent) computeNextPosition() graph.Vec2f {
 
 	desired := direction.Scale(b.maxSpeed)
 
-	steer := graph.ClampLength(desired.Sub(b.speed), b.maxForce) //change "petit à petit"
+	steer := graph.ClampLength(desired.Sub(b.speed), b.maxRotationForce) //change "petit à petit"
 	b.acc = steer
 
 	b.speed = graph.ClampLength(b.speed.Add(b.acc.Scale(dt)), b.maxSpeed)
-	return b.pos.Add(b.speed.Scale(dt))
+	return b.GetPos().Add(b.speed.Scale(dt))
+}
+
+func (b *BaseAgent) waitForOrder() com.Order {
+	order := <-b.inBox
+
+	if order.Type == com.Play {
+		return order
+	} else {
+		fmt.Println("Mauvais ordre, c'est pas bon")
+		return order
+	}
+}
+
+func (b *BaseAgent) updatePerceptionByTemper() {
+	limit := b.baseSpeed
+	fov := b.baseFieldOfVision
+
+	if b.inAHurry {
+		limit *= hurrySpeedFactor
+		fov = fov.Scaled(1, hurryAngleFactor)
+	}
+
+	if b.phone {
+		limit *= phoneSpeedFactor
+		fov = fov.Scaled(phoneRadiusFactor, phoneAngleFactor)
+	}
+
+	b.speedLimit = min(max(limit, b.minSpeed), b.maxSpeed)
+	b.fieldOfVision = fov.Clamped(b.minFieldOfVision, b.maxFieldOfVision)
 }

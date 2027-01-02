@@ -16,11 +16,11 @@ func NewVec2f(x, y float32) Vec2f {
 	return Vec2f{x, y}
 }
 
-func (v *Vec2f) GetX() float32 {
+func (v Vec2f) GetX() float32 {
 	return v.x
 }
 
-func (v *Vec2f) GetY() float32 {
+func (v Vec2f) GetY() float32 {
 	return v.y
 }
 
@@ -123,11 +123,11 @@ func NewVec2i(x, y int) Vec2i {
 	return Vec2i{x, y}
 }
 
-func (v *Vec2i) GetX() int {
+func (v Vec2i) GetX() int {
 	return v.x
 }
 
-func (v *Vec2i) GetY() int {
+func (v Vec2i) GetY() int {
 	return v.y
 }
 

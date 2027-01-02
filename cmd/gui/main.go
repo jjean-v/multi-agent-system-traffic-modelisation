@@ -188,6 +188,7 @@ func main() {
 	envMS.Start()
 
 	simuIn := make(chan com.SimuRequest)
+	s.SetAgent(agents)
 	simu.NewSimuMicroService(s, simuIn).Start()
 
 	ask := func(reqType com.SimuRequestType, data any) com.SimuResponse {
@@ -233,7 +234,7 @@ func main() {
 
 	}()
 
-	game := gui.NewGame(s.GetGraph(), s.GetPedestrianGraph(), cars, pedestrians)
+	game := gui.NewGame(s.GetGraph(), s.GetPedestrianGraph(), s.GetAgents, s.GetObjects, simuIn, envC)
 
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)

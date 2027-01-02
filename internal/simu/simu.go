@@ -87,6 +87,11 @@ func (s *Simulation) GetAgents() []agt.Agent {
 	return s.agents
 }
 
+// Provisoire, juste pour qu'on puisse lui donner les agents crées dans le main
+func (s *Simulation) SetAgent(agents []agt.Agent) {
+	s.agents = agents
+}
+
 func (s *Simulation) AttachEnvironment(e *env.Environment) {
 	s.env = e
 	s.SyncEnvironment()

@@ -150,7 +150,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	// --- Agent à la position (51, 50) avec rayon 5 : attendu agent 0 ---
-	clickNear := com.NewAgentAtSummary(graph.NewVec2f(51, 50), 5)
+	clickNear := agt.NewBaseAgentSummary(5, graph.NewVec2f(51, 50), graph.NewVec2f(0, 0), msFov, 5)
 	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickNear})
 	if resp.Type != com.AgentAt {
 		t.Errorf("AgentAt: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
@@ -163,7 +163,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	// --- Aucun agent à la position (0, 0) avec rayon 5 : attendu nil ---
-	clickFar := com.NewAgentAtSummary(graph.NewVec2f(0, 0), 5)
+	clickFar := agt.NewBaseAgentSummary(5, graph.NewVec2f(0, 0), graph.NewVec2f(0, 0), msFov, 5)
 	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickFar})
 	if resp.Type != com.AgentAt {
 		t.Errorf("AgentAt (loin): mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)

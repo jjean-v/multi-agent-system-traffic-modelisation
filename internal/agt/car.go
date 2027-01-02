@@ -229,6 +229,26 @@ func (c *Car) noticeStop(sign obj.Object) {
 	if c.stopSign != nil && (!c.stopDone || c.stopSign.GetId() == sign.GetId()) {
 		return
 	}
+
+	envAgentResp := c.askEnv(com.GET_ClosestArc)
+	if envAgentResp.Type != com.ClosestArc {
+		log.Println("Car :", c.id, "unexpected response type for get closest Car Arc")
+	}
+
+	// Utilisation de du micro service pour obtenir l'id de l'arc sur lequel est l'objet
+	out := make(chan com.EnvResponse)
+	request := com.NewEnvRequest(1, com.GET_ClosestArc, out, BaseAgentSummary{sign.GetId(), sign.GetPos(), graph.NewVec2f(0, 0), utils.NewFieldOfVision(0, 0), 0})
+	c.envChan <- *request
+	envObjectResp := <-out
+
+	if envObjectResp.Type != com.ClosestArc {
+		log.Println("Car :", c.id, "unexpected response type for get closest Car Arc")
+	}
+
+	if envAgentResp.Data != envObjectResp.Data {
+		return
+	}
+
 	c.stopSign = sign
 	c.stopDone = false
 	c.stopTimer = 0

@@ -33,6 +33,7 @@ func main() {
 	carN3 := carGr.CreateNode(300, 200, 20)
 	carN4 := carGr.CreateNode(400, 100, 20)
 	carN5 := carGr.CreateNode(500, 100, 20)
+	carN6 := carGr.CreateNode(200, 300, 20)
 
 	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
 	pedestrianN2 := pedestrianGr.CreateNode(650, 200, 20)
@@ -54,6 +55,7 @@ func main() {
 	s.AddRoad(carN2.GetId(), carN3.GetId())
 	s.AddRoad(carN3.GetId(), carN4.GetId())
 	s.AddRoad(carN4.GetId(), carN5.GetId())
+	s.AddRoad(carN6.GetId(), carN2.GetId())
 
 	pedestrianGr.AddConnection(pedestrianN1.GetId(), pedestrianN2.GetId())
 
@@ -204,10 +206,12 @@ func main() {
 	}
 
 	// Ajout d'un stop
-	stop := s.PlaceRoadSignNear(graph.NewVec2f(175, 200), 10, "RoadSign.Stop")
+	stop := s.PlaceRoadSignNear(graph.NewVec2f(200, 205), 10, "RoadSign.Stop")
 	if stop == nil {
 		log.Println("Stop not placed")
 	}
+
+	//s.PlaceRoadSignNear(graph.NewVec2f(200, 220), 10, "RoadSign.Stop")
 
 	go func() {
 		time.Sleep(2 * time.Second)

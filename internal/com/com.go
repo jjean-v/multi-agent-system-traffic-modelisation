@@ -22,6 +22,7 @@ const (
 	GET_ClosestPedestrianNode
 	GET_ClosestCarNode
 	GET_AgentAt
+	GET_ClosestArc
 )
 
 const (
@@ -32,6 +33,7 @@ const (
 	ClosestPedestrianNode
 	ClosestCarNode
 	AgentAt
+	ClosestArc
 	SummaryError
 	UnknownRequest
 )

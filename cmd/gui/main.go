@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"project/internal/com"
 	"project/internal/env"
 	"project/internal/graph"
@@ -22,9 +23,9 @@ func main() {
 	carGr := graph.NewGraph()
 	carN1 := carGr.CreateNode(100, 200, 20)
 	carN2 := carGr.CreateNode(250, 200, 20)
-	carN3 := carGr.CreateNode(300, 300, 20)
-	carN4 := carGr.CreateNode(400, 400, 20)
-	carN5 := carGr.CreateNode(500, 400, 20)
+	carN3 := carGr.CreateNode(300, 200, 20)
+	carN4 := carGr.CreateNode(400, 100, 20)
+	carN5 := carGr.CreateNode(500, 100, 20)
 
 	pedestrianGr := graph.NewGraph()
 	pedestrianN1 := pedestrianGr.CreateNode(600, 300, 20)
@@ -46,8 +47,6 @@ func main() {
 	carGr.AddConnection(carN2.GetId(), carN3.GetId())
 	carGr.AddConnection(carN3.GetId(), carN4.GetId())
 	carGr.AddConnection(carN4.GetId(), carN5.GetId())
-	carGr.AddConnection(carN3.GetId(), carN5.GetId())
-	carGr.AddConnection(carN5.GetId(), carN2.GetId())
 
 	pedestrianGr.AddConnection(pedestrianN1.GetId(), pedestrianN2.GetId())
 	pedestrianGr.AddConnection(pedestrianN2.GetId(), pedestrianN3.GetId())
@@ -87,58 +86,24 @@ func main() {
 		}
 	}
 
-	// Create Profile
-	prudent := &graph.Profile{Lambda: 30}
-	direct := &graph.Profile{Lambda: 1}
-
 	// Launch A* algorithm
-	carChemin1, _, _ := graph.FindPath(carN1, carN5, prudent)
-	carChemin2, _, _ := graph.FindPath(carN1, carN5, direct)
+	prudent := &graph.Profile{Lambda: 30}
 	pedChemin1, _, _ := graph.FindPath(pedestrianN1, pedestrianN14, prudent)
-	pedChemin2, _, _ := graph.FindPath(pedestrianN1, pedestrianN14, direct)
-
-	//Print Result
-	fmt.Println("Chemin Safe (Car)")
-	for _, node := range carChemin1 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin dangereux (Car)")
-	for _, node := range carChemin2 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin Safe (Pedestrian)")
-	for _, node := range pedChemin1 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
-
-	fmt.Println("Chemin dangereux (Pedestrian)")
-	for _, node := range pedChemin2 {
-		fmt.Print("->", node.GetId())
-	}
-	fmt.Println()
 
 	//Gui Interface
 
 	ebiten.SetWindowSize(gui.ScreenW, gui.ScreenH)
 	ebiten.SetWindowTitle("IA04 simulation rond point BF")
 
-	// carFov := utils.NewFieldOfVision(3, 35)
-	minPedestrianFov := utils.NewFieldOfVision(30, 15)
-	maxPedestrianFov := utils.NewFieldOfVision(60, 35)
+	minPedestrianFov := utils.NewFieldOfVision(30, 15*math.Pi/180)
+	maxPedestrianFov := utils.NewFieldOfVision(60, 35*math.Pi/180)
+
+	minCarFov := utils.NewFieldOfVision(40, 20*math.Pi/180)
+	maxCarFov := utils.NewFieldOfVision(60, 25*math.Pi/180)
 
 	var cars []*agt.Car
 	var pedestrians []*agt.Pedestrian
 	var agents []agt.Agent
-
-	// cars = append(cars, agt.NewCar(0, carN1.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	// cars = append(cars, agt.NewCar(0, carN2.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	// cars = append(cars, agt.NewCar(0, carN3.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
-	// cars = append(cars, agt.NewCar(0, carN4.GetPose(), graph.NewVec2f(0, 0), carFov, nil))
 
 	const (
 		hitbox      = 10
@@ -174,7 +139,7 @@ func main() {
 		inboxes = append(inboxes, make(chan com.Order))
 		outboxes = append(outboxes, make(chan com.Report))
 
-		p := agt.NewPedestrian(i, pos, hitbox, 1, 7, 1, minPedestrianFov, maxPedestrianFov, inboxes[len(inboxes)-1], envC)
+		p := agt.NewPedestrian(i, pos, hitbox, 1, 3, 1, minPedestrianFov, maxPedestrianFov, inboxes[len(inboxes)-1], envC)
 		p.SetItinary(pedChemin1)
 		pedestrians = append(pedestrians, p)
 	}
@@ -183,6 +148,26 @@ func main() {
 	for _, p := range pedestrians {
 		go p.Start()
 		agents = append(agents, p)
+	}
+
+	var carNode []graph.Node
+	carNode = append(carNode, *carN1)
+	carNode = append(carNode, *carN2)
+	carNode = append(carNode, *carN3)
+
+	i := 0
+	for _, node := range carNode {
+		inboxes = append(inboxes, make(chan com.Order))
+		outboxes = append(outboxes, make(chan com.Report))
+
+		c := agt.NewCar(i, node.GetPose(), 20, 1, 7, 1, minCarFov, maxCarFov, inboxes[len(inboxes)-1], envC)
+		c.SetGoal(carN5)
+
+		agents = append(agents, c)
+		cars = append(cars, c)
+
+		go c.Start()
+		i++
 	}
 
 	e, err := env.NewEnvironment(graph.NewVec2f(1000, 1000), agents, []obj.Object{}, &pedestrianGr, &carGr)
@@ -197,22 +182,23 @@ func main() {
 		time.Sleep(2 * time.Second)
 		fmt.Println("Start")
 
-		for i := range 100000 {
-			log.Println("Range :", i)
+		for _ = range 100000 {
+			//log.Println("Range :", i)
 
 			e.Update(agents)
-			log.Println("Env update done")
+			//log.Println("Env update done")
 
 			for i, ib := range inboxes {
 				log.Println(i)
 				ib <- com.NewOrder(com.Play, outboxes[i])
 			}
-			log.Println("Orders sent")
+			//log.Println("Orders sent")
 
 			for _, ob := range outboxes {
 				<-ob
 			}
-			log.Println("Responses received")
+			//log.Println("Responses received")
+			time.Sleep(5 * time.Millisecond)
 		}
 
 	}()

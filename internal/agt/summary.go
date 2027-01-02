@@ -7,9 +7,9 @@ import (
 
 type BaseAgentSummary struct {
 	id            int
-	pos           graph.Vec2f
+	Pos           graph.Vec2f
 	speed         graph.Vec2f
-	fieldOfVision utils.FieldOfVision
+	FieldOfVision utils.FieldOfVision
 	hitbox        int
 }
 
@@ -23,7 +23,7 @@ func (s BaseAgentSummary) GetId() int {
 }
 
 func (s BaseAgentSummary) GetPos() graph.Vec2f {
-	return s.pos
+	return s.Pos
 }
 
 func (s BaseAgentSummary) GetSpeed() graph.Vec2f {
@@ -31,7 +31,7 @@ func (s BaseAgentSummary) GetSpeed() graph.Vec2f {
 }
 
 func (s BaseAgentSummary) GetFieldOfVision() utils.FieldOfVision {
-	return s.fieldOfVision
+	return s.FieldOfVision
 }
 
 func (s BaseAgentSummary) GetHitbox() int {

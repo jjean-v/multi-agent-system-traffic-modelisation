@@ -6,6 +6,7 @@ import (
 	"project/internal/com"
 	"project/internal/env"
 	"project/internal/graph"
+	"project/internal/obj"
 	"project/internal/simu"
 	"project/internal/utils"
 	"time"
@@ -62,6 +63,13 @@ func main() {
 		Height: 20,
 	})
 	fmt.Println("AddWall:", (<-simuOut).Type)
+
+	simuIn <- *com.NewSimuRequest(com.SIMU_PlaceRoadSignNear, simuOut, com.PlaceRoadSignNearParams{
+		Pos:     graph.NewVec2f(175, 300),
+		MaxDist: 20,
+		Tags:    []obj.Tag{obj.TagCrosswalk},
+	})
+	fmt.Println("AddCrosswalk:", (<-simuOut).Type)
 
 	// 4. Initialiser les agents (voitures + piétons)
 	simuIn <- *com.NewSimuRequest(com.SIMU_InitAgents, simuOut, com.InitAgentsParams{

@@ -80,6 +80,12 @@ func (ems *EnvMicroService) run() {
 			} else {
 				req.Out <- *com.NewEnvResponse(com.SummaryError, "Summary isn't valid")
 			}
+		case com.GET_ClosestArc:
+			bAS, ok := req.Summary.(agt.BaseAgentSummary)
+			if ok {
+				arc, _ := ems.env.carGraph.GetClosestArc(bAS.GetPos())
+				req.Out <- *com.NewEnvResponse(com.ClosestArc, arc.GetId())
+			}
 
 		default:
 			req.Out <- *com.NewEnvResponse(com.UnknownRequest, fmt.Sprintf("Unknown request type: %v", req.Type))

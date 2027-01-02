@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 
+	"project/internal/com"
 	"project/internal/graph"
 )
 
@@ -104,4 +105,25 @@ func (g *Game) drawConfirm(screen *ebiten.Image) {
 	}
 	g.cancelDeleteButton.Draw(screen)
 	g.confirmDeleteButton.Draw(screen)
+}
+
+func (g *Game) addNode(x, y int) *graph.Node {
+	t := com.SIMU_AddNode
+	if !g.carGraphMode {
+		t = com.SIMU_AddPedestrianNode
+	}
+	n, _ := g.askSimu(t, com.AddNodeParams{X: x, Y: y, Radius: Radius}).Data.(*graph.Node)
+	return n
+}
+
+func (g *Game) addArc(from, to uint) {
+	t := com.SIMU_AddArc
+	if !g.carGraphMode {
+		t = com.SIMU_AddPedestrianArc
+	}
+	g.askSimu(t, com.AddArcParams{InID: from, OutID: to})
+}
+
+func (g *Game) deleteInGraph(t com.SimuRequestType, id uint) {
+	g.askSimu(t, com.DeleteParams{ID: id, Pedestrian: !g.carGraphMode})
 }

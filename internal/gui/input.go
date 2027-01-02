@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"project/internal/com"
 	"project/internal/graph"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -56,18 +57,18 @@ func (g *Game) HandleDeleteInput() {
 	} else if inpututil.IsKeyJustPressed(ebiten.KeyDelete) {
 		if g.carGraphMode {
 			if g.nodeSelected != nil {
-				g.carGraph.DeleteNode(g.nodeSelected.GetId())
+				g.deleteInGraph(com.SIMU_DeleteNode, g.nodeSelected.GetId())
 				g.nodeSelected = nil
 			} else if g.arcSelected != nil {
-				g.carGraph.DeleteArc(g.arcSelected.GetId())
+				g.deleteInGraph(com.SIMU_DeleteArc, g.arcSelected.GetId())
 				g.arcSelected = nil
 			}
 		} else {
 			if g.nodeSelected != nil {
-				g.pedestrianGraph.DeleteNode(g.nodeSelected.GetId())
+				g.deleteInGraph(com.SIMU_DeleteNode, g.nodeSelected.GetId())
 				g.nodeSelected = nil
 			} else if g.arcSelected != nil {
-				g.pedestrianGraph.DeleteArc(g.arcSelected.GetId())
+				g.deleteInGraph(com.SIMU_DeleteArc, g.arcSelected.GetId())
 				g.arcSelected = nil
 			}
 		}
@@ -94,11 +95,7 @@ func (g *Game) HandleArcInput() {
 		} else if node == g.nodeStart {
 			g.nodeStart = nil //deselectionne quand on reclique dessus
 		} else {
-			if g.carGraphMode {
-				g.carGraph.AddConnection(g.nodeStart.GetId(), node.GetId())
-			} else {
-				g.pedestrianGraph.AddConnection(g.nodeStart.GetId(), node.GetId())
-			}
+			g.addArc(g.nodeStart.GetId(), node.GetId())
 			g.nodeStart = nil
 		}
 	}
@@ -119,13 +116,13 @@ func (g *Game) HandleNodeInput() {
 			if carNode != nil {
 				g.nodeSelected = carNode
 			} else if pedestrianNode == nil {
-				g.carGraph.CreateNode(mouseX, mouseY, Radius)
+				g.addNode(mouseX, mouseY)
 			}
 		} else {
 			if pedestrianNode != nil {
 				g.nodeSelected = pedestrianNode
 			} else if carNode == nil {
-				g.pedestrianGraph.CreateNode(mouseX, mouseY, Radius)
+				g.addNode(mouseX, mouseY)
 			}
 		}
 	}

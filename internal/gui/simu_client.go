@@ -5,15 +5,14 @@ import (
 	"project/internal/com"
 )
 
-func (g *Game) askSimu(reqType com.SimuRequestType, data any) {
-	go func() {
-		out := make(chan com.SimuResponse, 1)
-		g.simuIn <- *com.NewSimuRequest(reqType, out, data)
-		resp := <-out
-		if resp.Type == com.SimuError || resp.Type == com.SimuUnknownRequest {
-			log.Println("simulation:", resp.Data)
-		}
-	}()
+func (g *Game) askSimu(reqType com.SimuRequestType, data any) com.SimuResponse {
+	out := make(chan com.SimuResponse, 1)
+	g.simuIn <- *com.NewSimuRequest(reqType, out, data)
+	resp := <-out
+	if resp.Type == com.SimuError || resp.Type == com.SimuUnknownRequest {
+		log.Println("simulation:", resp.Data)
+	}
+	return resp
 }
 
 func (g *Game) enableSimulation() {

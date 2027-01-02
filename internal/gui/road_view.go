@@ -84,19 +84,16 @@ func (g *Game) roadNode(pos graph.Vec2f) *graph.Node {
 	if n := gr.IsThereNode(x, y, 0); n != nil {
 		return n
 	}
-	gr.CreateNode(int(x), int(y), Radius)
-	return gr.IsThereNode(x, y, 0)
+	return g.addNode(int(x), int(y))
 }
 
 func (g *Game) roadArc(from, to *graph.Node) {
 	if from == nil || to == nil || from == to {
 		return
 	}
-	if !g.carGraphMode {
-		g.pedestrianGraph.AddConnection(from.GetId(), to.GetId())
-		return
+	if g.carGraphMode {
+		g.askSimu(com.SIMU_AddRoad, com.AddRoadParams{InID: from.GetId(), OutID: to.GetId()})
+	} else {
+		g.addArc(from.GetId(), to.GetId())
 	}
-	g.askSimu(com.SIMU_AddRoad, com.AddRoadParams{
-		InID: from.GetId(), OutID: to.GetId(),
-	})
 }

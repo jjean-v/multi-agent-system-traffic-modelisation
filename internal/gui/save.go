@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 
+	"project/internal/com"
 	"project/internal/graph"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -44,13 +45,13 @@ func (g *Game) loadGraph(name string) {
 		return
 	}
 
-	*g.carGraph = graph.GraphFromData(data.Car)
-	*g.pedestrianGraph = graph.GraphFromData(data.Pedestrian)
+	g.askSimu(com.SIMU_LoadGraphs, com.LoadGraphsParams{
+		Car: &data.Car, Pedestrian: &data.Pedestrian,
+	})
 
 	g.nodeStart = nil
 	g.nodeSelected = nil
 	g.arcSelected = nil
-
 }
 
 func (g *Game) chooseFile(path string) {

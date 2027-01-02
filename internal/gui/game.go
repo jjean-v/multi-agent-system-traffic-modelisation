@@ -296,11 +296,7 @@ func (g *Game) toggleFileMenu(state menuState) {
 }
 
 func (g *Game) deleteGraphFunc() {
-	if g.carGraphMode {
-		g.carGraph.DeleteGraph()
-	} else {
-		g.pedestrianGraph.DeleteGraph()
-	}
+	g.deleteInGraph(com.SIMU_DeleteGraph, 0)
 }
 
 func (b *Button) contains(x, y int) bool {

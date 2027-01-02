@@ -244,3 +244,25 @@ func (b *BaseAgent) updatePerceptionByTemper() {
 	b.speedLimit = min(max(limit, b.minSpeed), b.maxSpeed)
 	b.fieldOfVision = fov.Clamped(b.minFieldOfVision, b.maxFieldOfVision)
 }
+
+func (b *BaseAgent) CreateItinary() []*graph.Node {
+
+	envResp := b.askEnv(com.GET_ClosestCarNode)
+	if envResp.Type != com.ClosestCarNode {
+		log.Println("Car :", b.id, "unexpected response type for get closest car Node")
+		return nil
+	}
+
+	node_depart, ok := envResp.Data.(*graph.Node)
+	if !ok {
+		log.Println("Car :", b.id, "can't access to it's closest node")
+		return nil
+	}
+
+	path, _, find := graph.FindPath(node_depart, b.goal, prudent)
+	if !find {
+		log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
+		return nil
+	}
+	return path
+}

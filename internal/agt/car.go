@@ -2,7 +2,6 @@ package agt
 
 import (
 	"fmt"
-	"log"
 	"math"
 	"math/rand/v2"
 	"project/internal/com"
@@ -161,26 +160,4 @@ func (c *Car) CarCrash(nextPos graph.Vec2f) graph.Vec2f {
 func (c *Car) CarBreak() {
 	c.state = Breaking
 	c.speed = c.speed.Scale(0.92) // On réduit la vitesse
-}
-
-func (c *Car) CreateItinary() []*graph.Node {
-
-	envResp := c.askEnv(com.GET_ClosestCarNode)
-	if envResp.Type != com.ClosestCarNode {
-		log.Println("Car :", c.id, "unexpected response type for get closest car Node")
-		return nil
-	}
-
-	node_depart, ok := envResp.Data.(*graph.Node)
-	if !ok {
-		log.Println("Car :", c.id, "can't access to it's closest node")
-		return nil
-	}
-
-	path, _, find := graph.FindPath(node_depart, c.goal, prudent)
-	if !find {
-		log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
-		return nil
-	}
-	return path
 }

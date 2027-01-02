@@ -150,7 +150,7 @@ func (g *Game) handleToolInput() {
 	switch g.tool {
 	case toolRoundabout:
 		g.addRoundabout(pos)
-	case toolStop, toolYield, toolLight:
+	case toolStop, toolYield, toolLight, toolCrosswalk:
 		g.addRoadSign(pos)
 	}
 }

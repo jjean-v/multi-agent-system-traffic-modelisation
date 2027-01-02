@@ -24,6 +24,9 @@ const (
 	SIMU_RemoveObject
 	SIMU_GetObjects
 	SIMU_InitAgents
+	SIMU_DeleteNode
+	SIMU_DeleteArc
+	SIMU_DeleteGraph
 	SIMU_Start
 	SIMU_Stop
 )
@@ -125,6 +128,11 @@ type InitAgentsParams struct {
 	NbCars        int
 	NbPedestrians int
 	EnvChan       chan EnvRequest
+}
+
+type DeleteParams struct {
+	ID         uint
+	Pedestrian bool
 }
 
 type StartSimuParams struct {

@@ -2,12 +2,15 @@ package gui
 
 import (
 	"image/color"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"project/internal/agt"
+	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/obj"
 )
 
 const (
@@ -27,15 +30,19 @@ const (
 	LabelPedestrianGraph = "Pedestrian Graph Mode"
 	LabelSaveGraph       = "Save Graph"
 	LabelLoadGraph       = "Load Graph"
+	LabelStartSimulation = "Start Simulation"
+	LabelStopSimulation  = "Stop Simulation"
+	LabelAddCar          = "Add Car"
+	LabelAddPedestrian   = "Add Pedestrian"
 	ThresholdArc         = 10
-	Radius               = 25
+	Radius               = 15
 
 	ButtonW             = 150
 	ButtonH             = 40
 	SpaceBetweenButtons = 40
 	StepBetweenButtons  = ButtonW + SpaceBetweenButtons
 	ButtonY             = ScreenH - ButtonH - 80
-	ButtonX             = (ScreenW - (6*ButtonW + 5*SpaceBetweenButtons)) / 2
+	ButtonX             = (ScreenW - (7*ButtonW + 6*SpaceBetweenButtons)) / 2
 	ButtonDeleteX       = ButtonX + StepBetweenButtons
 	ButtonCreateX       = ButtonX + 2*StepBetweenButtons
 	ButtonSaveX         = ButtonX + 3*StepBetweenButtons
@@ -48,6 +55,8 @@ const (
 	ButtonDeleteGraphY  = ButtonY
 	ButtonSaveY         = ButtonY
 	ButtonLoadY         = ButtonY
+	ButtonSimuX         = 20
+	ButtonSimuY         = 20
 
 	ButtonFileSpacing = 40
 	FileBoxH          = 170
@@ -103,9 +112,12 @@ var (
 type Game struct {
 	carGraph              *graph.Graph
 	pedestrianGraph       *graph.Graph
-	cars                  []carSprite
+	getAgents             func() []agt.Agent
+	getObjects            func() []obj.Object
+	simuIn                chan com.SimuRequest
+	envIn                 chan com.EnvRequest
+	agentSprites          map[int]*ebiten.Image
 	carImgs               []*ebiten.Image
-	pedestrians           []pedestrianSprite
 	pedestrianImgs        []*ebiten.Image
 	creativeButton        *Button
 	createNodeorArcButton *Button
@@ -117,20 +129,28 @@ type Game struct {
 	saveButton            *Button
 	loadButton            *Button
 	homeCreativeButton    *Button
+	startStopButton       *Button
+	addCarButton          *Button
+	addPedestrianButton   *Button
+	toolButton            *Button
 	filesButtons          []*Button
 	homeFilesButtons      []*Button
 	menuState             menuState
+	tool                  tool
+	wallStart             *graph.Vec2f
 	creativeMode          bool
 	createArc             bool
 	deleteMode            bool
 	carGraphMode          bool
 	showDebug             bool
 	homeScreen            bool
+	simuRunning           bool
 	nodeStart             *graph.Node
 	nodeSelected          *graph.Node
 	arcSelected           *graph.Arc
 	confirmAction         func()
 	confirmText           string
+	road                  roadState
 }
 
 type fileSave struct {
@@ -148,24 +168,8 @@ const (
 	menuLoad
 )
 
-type carSprite struct {
-	car *agt.Car
-	img *ebiten.Image
-}
-
-type pedestrianSprite struct {
-	pedestrian *agt.Pedestrian
-	img        *ebiten.Image
-}
-
-func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, pedestrians []*agt.Pedestrian) *Game {
-	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
-	for _, car := range cars {
-		g.AddCar(car)
-	}
-	for _, pedestrian := range pedestrians {
-		g.AddPedestrian(pedestrian)
-	}
+func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, getAgents func() []agt.Agent, getObjects func() []obj.Object, simuIn chan com.SimuRequest, envIn chan com.EnvRequest) *Game {
+	g := &Game{carGraph: carGr, pedestrianGraph: pedestrianGr, getAgents: getAgents, getObjects: getObjects, simuIn: simuIn, envIn: envIn, agentSprites: make(map[int]*ebiten.Image), carImgs: loadCarImages(), pedestrianImgs: loadPedestrianImages()}
 	g.creativeButton = NewButton(ButtonX, ButtonCreativeY, ButtonW, ButtonH, LabelCreativeOff, func() { g.setCreativeMode() }, buttonColor, buttonColorHover)
 	g.createNodeorArcButton = NewButton(ButtonCreateX, ButtonCreateY, ButtonW, ButtonH, LabelCreateNode, func() { g.setCreateMode() }, buttonColor, buttonColorHover)
 	g.deleteButton = NewButton(ButtonDeleteX, ButtonDeleteY, ButtonW, ButtonH, LabelDeleteOff, func() { g.setDeleteMode() }, buttonColor, buttonColorHover)
@@ -175,6 +179,10 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 	g.cancelDeleteButton = NewButton(ButtonConfirmNoX, ButtonConfirmY, ButtonConfirmW, ButtonConfirmH, LabelCancelDelete, func() { g.confirmAction = nil }, buttonColor, buttonColorHover)
 	g.saveButton = NewButton(ButtonSaveX, ButtonSaveY, ButtonW, ButtonH, LabelSaveGraph, func() { g.toggleFileMenu(menuSave) }, buttonColor, buttonColorHover)
 	g.loadButton = NewButton(ButtonLoadX, ButtonLoadY, ButtonW, ButtonH, LabelLoadGraph, func() { g.toggleFileMenu(menuLoad) }, buttonColor, buttonColorHover)
+	g.startStopButton = NewButton(ButtonSimuX, ButtonSimuY, ButtonW, ButtonH, LabelStartSimulation, func() { g.enableSimulation() }, buttonColor, buttonColorHover)
+	g.addCarButton = NewButton(ButtonSimuX+StepBetweenButtons, ButtonSimuY, ButtonW, ButtonH, LabelAddCar, func() { g.addCar() }, buttonColor, buttonColorHover)
+	g.addPedestrianButton = NewButton(ButtonSimuX+2*StepBetweenButtons, ButtonSimuY, ButtonW, ButtonH, LabelAddPedestrian, func() { g.addPedestrian() }, buttonColor, buttonColorHover)
+	g.toolButton = NewButton(ButtonToolX, ButtonY, ButtonW, ButtonH, toolLabels[toolNone], func() { g.setTool((g.tool + 1) % toolCount) }, buttonColor, buttonColorHover)
 	for i, file := range filesSave {
 		path := file.path
 		y := float32(FileMenuY + i*ButtonFileSpacing)
@@ -184,7 +192,26 @@ func NewGame(carGr *graph.Graph, pedestrianGr *graph.Graph, cars []*agt.Car, ped
 	return g
 }
 
+func (g *Game) agents() []agt.Agent {
+	if g.getAgents == nil {
+		return nil
+	}
+	return g.getAgents()
+}
+
+func (g *Game) spriteForAgent(id int, imgs []*ebiten.Image) *ebiten.Image {
+	image, err := g.agentSprites[id]
+	if !err {
+		image = imgs[rand.IntN(len(imgs))]
+		g.agentSprites[id] = image
+	}
+	return image
+}
+
 func (g *Game) setCreativeMode() {
+	if g.tool != toolNone {
+		g.setTool(toolNone)
+	}
 	g.nodeSelected = nil
 	g.nodeStart = nil
 	g.arcSelected = nil
@@ -198,6 +225,9 @@ func (g *Game) setCreativeMode() {
 }
 
 func (g *Game) setCreateMode() {
+	if g.tool != toolNone {
+		g.setTool(toolNone)
+	}
 	g.nodeSelected = nil
 	g.nodeStart = nil
 	g.arcSelected = nil
@@ -210,6 +240,9 @@ func (g *Game) setCreateMode() {
 }
 
 func (g *Game) setDeleteMode() {
+	if g.tool != toolNone {
+		g.setTool(toolNone)
+	}
 	g.nodeSelected = nil
 	g.arcSelected = nil
 	g.nodeStart = nil
@@ -222,6 +255,9 @@ func (g *Game) setDeleteMode() {
 }
 
 func (g *Game) setGraphMode() {
+	if g.tool != toolNone {
+		g.setTool(toolNone)
+	}
 	g.nodeSelected = nil
 	g.nodeStart = nil
 	g.arcSelected = nil
@@ -260,11 +296,7 @@ func (g *Game) toggleFileMenu(state menuState) {
 }
 
 func (g *Game) deleteGraphFunc() {
-	if g.carGraphMode {
-		g.carGraph.DeleteGraph()
-	} else {
-		g.pedestrianGraph.DeleteGraph()
-	}
+	g.deleteInGraph(com.SIMU_DeleteGraph, 0)
 }
 
 func (b *Button) contains(x, y int) bool {
@@ -274,11 +306,11 @@ func (b *Button) contains(x, y int) bool {
 }
 
 func (g *Game) displayedButtons() []*Button {
-	buttons := []*Button{g.creativeButton}
+	buttons := []*Button{g.creativeButton, g.startStopButton, g.addCarButton, g.addPedestrianButton}
 	if !g.creativeMode {
 		return buttons
 	}
-	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton)
+	buttons = append(buttons, g.saveButton, g.loadButton, g.graphModeButton, g.deleteButton, g.toolButton)
 	if g.deleteMode {
 		buttons = append(buttons, g.deleteGraphButton)
 	} else {
@@ -324,12 +356,16 @@ func (g *Game) Update() error {
 	menuOpen := g.menuState != menuHidden
 	overButtons := g.isButtonsHovered()
 	g.creativeButton.Update()
+	g.startStopButton.Update()
+	g.addCarButton.Update()
+	g.addPedestrianButton.Update()
 	if g.creativeMode {
 		g.updateFileMenu()
 		g.saveButton.Update()
 		g.loadButton.Update()
 		g.graphModeButton.Update()
 		g.deleteButton.Update()
+		g.toolButton.Update()
 		if g.deleteMode {
 			g.deleteGraphButton.Update()
 		} else {
@@ -337,7 +373,11 @@ func (g *Game) Update() error {
 		}
 	}
 	if !menuOpen && !overButtons {
-		g.HandleEditInput()
+		if g.creativeMode && g.tool != toolNone {
+			g.handleToolInput()
+		} else {
+			g.HandleEditInput()
+		}
 	}
 	return nil
 }
@@ -352,20 +392,26 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	drawArcs(screen, g.pedestrianGraph.GetArcs(), pedestrianArcColor)
 	drawNodes(screen, g.pedestrianGraph.GetNodes(), pedestrianNodeColor)
 	drawNodes(screen, g.carGraph.GetNodes(), carNodeColor)
-	for _, carSprite := range g.cars {
-		drawCar(screen, carSprite.img, carSprite.car.GetPos(), carSprite.car.GetSpeed())
-	}
-	for _, pedestrianSprite := range g.pedestrians {
-		drawPedestrian(screen, pedestrianSprite.img, pedestrianSprite.pedestrian.GetPos(), pedestrianSprite.pedestrian.GetSpeed())
+	g.drawObjects(screen)
+	agents := g.agents()
+	for _, agent := range agents {
+		switch a := agent.(type) {
+		case *agt.Car:
+			drawCar(screen, g.spriteForAgent(a.GetId(), g.carImgs), a.GetPos(), a.GetSpeed())
+		case *agt.Pedestrian:
+			drawPedestrian(screen, g.spriteForAgent(a.GetId(), g.pedestrianImgs), a.GetPos(), a.GetSpeed())
+		}
 	}
 	if g.showDebug {
-		for _, c := range g.cars {
-			drawCarHitbox(screen, c.car)
-			drawCarFov(screen, c.car)
-		}
-		for _, p := range g.pedestrians {
-			drawPedestrianHitbox(screen, p.pedestrian)
-			drawPedestrianFov(screen, p.pedestrian)
+		for _, agent := range agents {
+			switch v := agent.(type) {
+			case *agt.Car:
+				drawCarHitbox(screen, v)
+				drawCarFov(screen, v)
+			case *agt.Pedestrian:
+				drawPedestrianHitbox(screen, v)
+				drawPedestrianFov(screen, v)
+			}
 		}
 	}
 
@@ -373,7 +419,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.saveButton.Draw(screen)
 		g.loadButton.Draw(screen)
 		g.graphModeButton.Draw(screen)
-		if g.deleteMode {
+		if g.tool != toolNone {
+			g.drawToolPreview(screen)
+		} else if g.deleteMode {
 			mouseX, mouseY := ebiten.CursorPosition()
 			var node *graph.Node
 			var arc *graph.Arc
@@ -462,9 +510,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		}
 
 		g.deleteButton.Draw(screen)
+		g.toolButton.Draw(screen)
 		g.drawFileMenu(screen)
 	}
-
+	g.startStopButton.Draw(screen)
+	g.addCarButton.Draw(screen)
+	g.addPedestrianButton.Draw(screen)
 	g.creativeButton.Draw(screen)
 	if g.confirmAction != nil {
 		g.drawConfirm(screen)

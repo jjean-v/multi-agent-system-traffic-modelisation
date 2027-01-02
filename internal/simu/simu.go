@@ -69,7 +69,11 @@ func (s *Simulation) LoadGraphs(car *graph.GraphData, pedestrian *graph.GraphDat
 	}
 	if pedestrian != nil {
 		g := graph.GraphFromData(*pedestrian)
-		s.pedestrianGraph = &g
+		if s.pedestrianGraph == nil {
+			s.pedestrianGraph = &g
+		} else {
+			*s.pedestrianGraph = g
+		}
 	}
 	s.SyncEnvironment()
 	return true

@@ -195,6 +195,26 @@ func (sms *SimuMicroService) handleRequest(req com.SimuRequest) com.SimuResponse
 		sms.simu.InitAgents(p.NbCars, p.NbPedestrians, p.EnvChan)
 		return *com.NewSimuResponse(com.SimuOK, len(sms.simu.GetAgents()))
 
+	case com.SIMU_DeleteNode, com.SIMU_DeleteArc, com.SIMU_DeleteGraph:
+		p, ok := req.Data.(com.DeleteParams)
+		gr := &sms.simu.graph
+		if p.Pedestrian {
+			gr = sms.simu.pedestrianGraph
+		}
+		if !ok || gr == nil {
+			return *com.NewSimuResponse(com.SimuError, "Invalid delete request")
+		}
+		switch req.Type {
+		case com.SIMU_DeleteNode:
+			gr.DeleteNode(p.ID)
+		case com.SIMU_DeleteArc:
+			gr.DeleteArc(p.ID)
+		default:
+			gr.DeleteGraph()
+		}
+		sms.simu.CleanupOrphans()
+		return *com.NewSimuResponse(com.SimuDone, true)
+
 	case com.SIMU_Start:
 		fps := 30
 		if p, ok := req.Data.(com.StartSimuParams); ok && p.FPS > 0 {

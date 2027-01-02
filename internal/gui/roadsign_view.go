@@ -33,8 +33,16 @@ var (
 
 func (g *Game) addRoadSign(pos graph.Vec2f) {
 	tag, ok := signTags[g.tool]
+	if !ok {
+		return
+	}
 	arc := g.carGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc)
-	if !ok || arc == nil {
+
+	if arc == nil && g.tool == toolLight {
+		arc = g.pedestrianGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc)
+		tag = obj.TagPedestrianTrafficLight
+	}
+	if arc == nil {
 		return
 	}
 

@@ -18,9 +18,10 @@ const (
 )
 
 var signTags = map[tool]obj.Tag{
-	toolStop:  "RoadSign.Stop",
-	toolYield: "RoadSign.Yield",
-	toolLight: "RoadSign.TrafficLight",
+	toolStop:      "RoadSign.Stop",
+	toolYield:     "RoadSign.Yield",
+	toolLight:     "RoadSign.TrafficLight",
+	toolCrosswalk: "RoadSign.Crosswalk",
 }
 
 var (
@@ -51,8 +52,19 @@ func (g *Game) addRoadSign(pos graph.Vec2f) {
 	if err != nil {
 		return
 	}
+	signPos := end.Sub(dir.Scale(55))
+	if g.tool == toolCrosswalk {
+		onRoad := g.carGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc) != nil
+		onPath := g.pedestrianGraph.IsThereArc(pos.GetX(), pos.GetY(), ThresholdArc) != nil
+		if onRoad && onPath {
+			g.askSimu(com.SIMU_PlaceRoadSignNear, com.PlaceRoadSignNearParams{
+				Pos: pos, MaxDist: SignMaxDist, Tags: []obj.Tag{tag},
+			})
+		}
+		return
+	}
 	g.askSimu(com.SIMU_PlaceRoadSignNear, com.PlaceRoadSignNearParams{
-		Pos: end.Sub(dir.Scale(55)), MaxDist: SignMaxDist, Tags: []obj.Tag{tag},
+		Pos: signPos, MaxDist: SignMaxDist, Tags: []obj.Tag{tag},
 	})
 }
 
@@ -67,14 +79,19 @@ func drawRoadSign(screen *ebiten.Image, rs *obj.RoadSign) {
 		} else if rs.IsOrange() {
 			c = signOrange
 		}
-		vector.FillCircle(screen, x, y, SignRadius+3, signDark, true)
-		vector.FillCircle(screen, x, y, SignRadius, c, true)
+		vector.FillCircle(screen, x, y, SignRadius+3, signDark, false)
+		vector.FillCircle(screen, x, y, SignRadius, c, false)
 	case rs.GetTags().HasTag("RoadSign.Stop"):
-		vector.FillCircle(screen, x, y, SignRadius, signRed, true)
+		vector.FillCircle(screen, x, y, SignRadius, signRed, false)
 		ebitenutil.DebugPrintAt(screen, "STOP", int(x)-12, int(y)-8)
 	case rs.GetTags().HasTag("RoadSign.Yield"):
-		vector.FillCircle(screen, x, y, SignRadius, signYellow, true)
-		vector.StrokeCircle(screen, x, y, SignRadius, 3, signRed, true)
+		vector.FillCircle(screen, x, y, SignRadius, signYellow, false)
+		vector.StrokeCircle(screen, x, y, SignRadius, 3, signRed, false)
+	case rs.GetTags().HasTag("RoadSign.Crosswalk"):
+		vector.FillRect(screen, x-15, y-15, 30, 30, signDark, false)
+		for i := range 3 {
+			vector.FillRect(screen, x-12, y-11+float32(i)*9, 24, 4, color.White, false)
+		}
 	}
 }
 

@@ -23,6 +23,7 @@ const (
 	TagRoadSign               Tag = "RoadSign"
 	TagTrafficLight           Tag = "RoadSign.TrafficLight"
 	TagPedestrianTrafficLight Tag = "RoadSign.TrafficLight.Pedestrian"
+	TagCrosswalk              Tag = "RoadSign.Crosswalk"
 )
 
 type RoadSign struct {

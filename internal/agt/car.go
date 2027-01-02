@@ -106,6 +106,7 @@ func (c *Car) Deliberate() {
 		c.state = Driving
 		nextPos := c.computeNextPosition()
 		correction := c.computeCorrection(nextPos)
+		c.DetectObject()
 
 		nextPos = nextPos.Add(correction)
 		c.memory.nextPos = nextPos
@@ -183,4 +184,10 @@ func (c *Car) CreateItinary() []*graph.Node {
 		return nil
 	}
 	return path
+}
+
+func (c *Car) DetectObject() {
+	for _, o := range c.memory.objectsISee {
+		log.Fatal("object detected: ", o.GetTags())
+	}
 }

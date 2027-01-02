@@ -72,7 +72,7 @@ func (ems *EnvMicroService) run() {
 		case com.GET_AgentAt:
 			s, ok := req.Summary.(agt.BaseAgentSummary)
 			if ok {
-				if a := ems.env.IsThereAgent(s.Pos.GetX(), s.Pos.GetY(), s.FieldOfVision.GetRadius()); a != nil {
+				if a := ems.env.IsThereAgent(s.GetPos().GetX(), s.GetPos().GetY(), s.GetFieldOfVision().GetRadius()); a != nil {
 					req.Out <- *com.NewEnvResponse(com.AgentAt, a)
 				} else {
 					req.Out <- *com.NewEnvResponse(com.AgentAt, nil)

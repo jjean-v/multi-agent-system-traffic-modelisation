@@ -10,6 +10,7 @@ type Node struct {
 	pos    Vec2f
 	arcs   []*Arc
 	radius uint
+	tags   []string
 }
 
 func NewNode(id uint, pos Vec2f, r uint) *Node {
@@ -42,6 +43,20 @@ func (n *Node) SetPos(v Vec2f) {
 
 func (n *Node) SetRadius(r uint) {
 	n.radius = r
+}
+
+func (n *Node) GetTags() []string {
+	return n.tags
+}
+
+func (n *Node) AddTag(tag string) {
+	if !slices.Contains(n.tags, tag) {
+		n.tags = append(n.tags, tag)
+	}
+}
+
+func (n *Node) HasTag(tag string) bool {
+	return slices.Contains(n.tags, tag)
 }
 
 func (n *Node) AddArc(a *Arc) {

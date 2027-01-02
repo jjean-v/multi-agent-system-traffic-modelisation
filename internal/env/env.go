@@ -111,6 +111,14 @@ func (e *Environment) GetCarGraph() *graph.Graph {
 	return e.carGraph
 }
 
+func (e *Environment) SetPedestrianGraph(pedestrianGraph *graph.Graph) {
+	e.pedestrianGraph = pedestrianGraph
+}
+
+func (e *Environment) GetPedestrianGraph() *graph.Graph {
+	return e.pedestrianGraph
+}
+
 func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt.BaseAgentSummary {
 
 	var agentsAroundMe []agt.BaseAgentSummary

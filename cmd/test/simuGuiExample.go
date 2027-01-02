@@ -7,6 +7,7 @@ import (
 	"project/internal/env"
 	"project/internal/graph"
 	"project/internal/simu"
+	"project/internal/utils"
 	"time"
 )
 
@@ -27,7 +28,7 @@ func main() {
 	s.SetPedestrianGraph(&pedGraph)
 
 	// 2. Créer l'environnement et lancer les deux microservices
-	e, err := s.CreateEnvironment(graph.NewVec2f(1280, 720), nil, &pedGraph, nil)
+	e, err := s.CreateEnvironment(graph.NewVec2f(1280, 720), nil, &pedGraph)
 	if err != nil {
 		fmt.Println("Erreur création env:", err)
 		return
@@ -78,7 +79,8 @@ func main() {
 	time.Sleep(150 * time.Millisecond)
 
 	// 6. Exemple de clic souris pour inspecter un agent
-	envIn <- *com.NewEnvRequest(-1, com.GET_AgentAt, envOut, com.NewAgentAtSummary(c1.GetPose(), 30))
+	searchSummary := agt.NewBaseAgentSummary(-1, c1.GetPose(), graph.NewVec2f(0, 0), utils.NewFieldOfVision(30, 0), 0)
+	envIn <- *com.NewEnvRequest(-1, com.GET_AgentAt, envOut, searchSummary)
 	resp := <-envOut
 	if resp.Type == com.AgentAt {
 		if a, ok := resp.Data.(*agt.BaseAgentSummary); ok && a != nil {

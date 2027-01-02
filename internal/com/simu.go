@@ -10,6 +10,11 @@ type SimuResponseType int
 
 const (
 	SIMU_AddRoad SimuRequestType = iota
+	SIMU_AddNode
+	SIMU_AddArc
+	SIMU_AddPedestrianNode
+	SIMU_AddPedestrianArc
+	SIMU_LoadGraphs
 	SIMU_AddRoundabout
 	SIMU_AddRoadSign
 	SIMU_PlaceRoadSignNear
@@ -28,6 +33,7 @@ const (
 	SimuObjectRemoved
 	SimuObjectsList
 	SimuOK
+	SimuDone
 	SimuError
 	SimuUnknownRequest
 )
@@ -56,6 +62,23 @@ func NewSimuRequest(Type SimuRequestType, Out chan<- SimuResponse, Data any) *Si
 type AddRoadParams struct {
 	InID  uint
 	OutID uint
+}
+
+type AddNodeParams struct {
+	X      int
+	Y      int
+	Radius uint
+	Tags   []string
+}
+
+type AddArcParams struct {
+	InID  uint
+	OutID uint
+}
+
+type LoadGraphsParams struct {
+	Car        *graph.GraphData
+	Pedestrian *graph.GraphData
 }
 
 type AddRoundaboutParams struct {

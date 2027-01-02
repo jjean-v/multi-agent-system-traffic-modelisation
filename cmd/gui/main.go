@@ -22,7 +22,7 @@ func main() {
 	// Create Graph for A* algorithm
 	carGr := graph.NewGraph()
 	carN1 := carGr.CreateNode(100, 200, 20)
-	carN2 := carGr.CreateNode(250, 200, 20)
+	carN2 := carGr.CreateNode(200, 200, 20)
 	carN3 := carGr.CreateNode(300, 200, 20)
 	carN4 := carGr.CreateNode(400, 100, 20)
 	carN5 := carGr.CreateNode(500, 100, 20)
@@ -160,7 +160,7 @@ func main() {
 		inboxes = append(inboxes, make(chan com.Order))
 		outboxes = append(outboxes, make(chan com.Report))
 
-		c := agt.NewCar(i, node.GetPose(), 20, 1, 7, 1, minCarFov, maxCarFov, inboxes[len(inboxes)-1], envC)
+		c := agt.NewCar(i, node.GetPose(), 15, 1, 7, 1, minCarFov, maxCarFov, inboxes[len(inboxes)-1], envC)
 		c.SetGoal(carN5)
 
 		agents = append(agents, c)

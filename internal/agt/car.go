@@ -137,7 +137,7 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 				return c.CarCrash(nextPos)
 			}
 
-			if c.speed.GetLength() < 15 && diff.GetLength() < 1.2*minDist { // La voiture avance assez lentement pour pouvoir s'arrêter, et elle est proche de la voiture de devant
+			if c.speed.GetLength() < 15 && diff.GetLength() < 1.5*minDist { // La voiture avance assez lentement pour pouvoir s'arrêter, et elle est proche de la voiture de devant
 				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
 				c.state = CStop
 				c.speed = c.memory.lastDirection

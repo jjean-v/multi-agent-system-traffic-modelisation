@@ -1,32 +1,54 @@
 {
   "nodes": [
-    { "id": 0, "x": 0, "y": -60, "radius": 15 },
-    { "id": 1, "x": 60, "y": 0, "radius": 15 },
-    { "id": 2, "x": 0, "y": 60, "radius": 15 },
-    { "id": 3, "x": -60, "y": 0, "radius": 15 },
-    { "id": 4, "x": -20, "y": -120, "radius": 15 },
-    { "id": 5, "x": 20, "y": -120, "radius": 15 },
-    { "id": 6, "x": 120, "y": -20, "radius": 15 },
-    { "id": 7, "x": 120, "y": 20, "radius": 15 },
-    { "id": 8, "x": 20, "y": 120, "radius": 15 },
-    { "id": 9, "x": -20, "y": 120, "radius": 15 },
-    { "id": 10, "x": -120, "y": 20, "radius": 15 },
-    { "id": 11, "x": -120, "y": -20, "radius": 15 }
+    { "id": 0, "x": -29, "y": -91, "radius": 15 },
+    { "id": 1, "x": -75, "y": -65, "radius": 15 },
+    { "id": 2, "x": -101, "y": -24, "radius": 15 },
+    { "id": 3, "x": -101, "y": 24, "radius": 15 },
+    { "id": 4, "x": -75, "y": 65, "radius": 15 },
+    { "id": 5, "x": -29, "y": 91, "radius": 15 },
+    { "id": 6, "x": 29, "y": 91, "radius": 15 },
+    { "id": 7, "x": 75, "y": 65, "radius": 15 },
+    { "id": 8, "x": 101, "y": 24, "radius": 15 },
+    { "id": 9, "x": 101, "y": -24, "radius": 15 },
+    { "id": 10, "x": 75, "y": -65, "radius": 15 },
+    { "id": 11, "x": 29, "y": -91, "radius": 15 },
+
+    { "id": 12, "x": 29, "y": -160, "radius": 15 },
+
+    { "id": 13, "x": 153, "y": -24, "radius": 15 },
+    { "id": 14, "x": 153, "y": 24, "radius": 15 },
+
+    { "id": 15, "x": 29, "y": 140, "radius": 15 },
+    { "id": 16, "x": -29, "y": 140, "radius": 15 },
+
+    { "id": 17, "x": -153, "y": 24, "radius": 15 },
+    { "id": 18, "x": -153, "y": -24, "radius": 15 }
   ],
   "arcs": [
-    { "from": 0, "to": 3, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 3, "to": 2, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 2, "to": 1, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 1, "to": 0, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 4, "to": 0, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
-    { "from": 0, "to": 5, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 6, "to": 1, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
-    { "from": 1, "to": 7, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 8, "to": 2, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
-    { "from": 2, "to": 9, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
-    { "from": 10, "to": 3, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
-    { "from": 3, "to": 11, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } }
+    { "from": 0, "to": 1, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 1, "to": 2, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 2, "to": 3, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 3, "to": 4, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 4, "to": 5, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 5, "to": 6, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 6, "to": 7, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 7, "to": 8, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 8, "to": 9, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 9, "to": 10, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 10, "to": 11, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+    { "from": 11, "to": 0, "rule": { "speedLimit": 30, "trafficLaw": 3, "illegalness": 0 } },
+
+    { "from": 11, "to": 12, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
+
+    { "from": 13, "to": 9, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
+    { "from": 8, "to": 14, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
+
+    { "from": 15, "to": 6, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
+    { "from": 5, "to": 16, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } },
+
+    { "from": 17, "to": 3, "rule": { "speedLimit": 30, "trafficLaw": 1, "illegalness": 0 } },
+    { "from": 2, "to": 18, "rule": { "speedLimit": 50, "trafficLaw": 3, "illegalness": 0 } }
   ],
-  "inIds": [4, 6, 8, 10],
-  "outIds": [5, 7, 9, 11]
+  "inIds": [13, 15, 17],
+  "outIds": [12, 14, 16, 18]
 }

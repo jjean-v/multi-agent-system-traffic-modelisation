@@ -120,7 +120,6 @@ func (c *Car) Act() {
 	c.pos = c.memory.nextPos
 	c.memory.reportChan <- com.NewReport(com.Done)
 	fmt.Print("\n", c)
-
 }
 
 func (c *Car) String() string {
@@ -188,6 +187,11 @@ func (c *Car) CreateItinary() []*graph.Node {
 
 func (c *Car) DetectObject() {
 	for _, o := range c.memory.objectsISee {
-		log.Fatal("object detected: ", o.GetTags())
+		log.Println("object detected: ", o.GetTags())
+		tags := o.GetTags()
+		if tags.HasTag("RoadSign.Stop") {
+			c.CarBreak()
+			c.memory.nextPos = c.pos
+		}
 	}
 }

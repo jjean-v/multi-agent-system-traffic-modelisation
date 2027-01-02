@@ -150,6 +150,7 @@ type Game struct {
 	arcSelected           *graph.Arc
 	confirmAction         func()
 	confirmText           string
+	road                  roadState
 }
 
 type fileSave struct {

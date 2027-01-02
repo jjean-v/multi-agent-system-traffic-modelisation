@@ -17,10 +17,12 @@ const (
 	toolStop
 	toolYield
 	toolLight
+	toolRoadOneWay
+	toolRoadTwoWay
 	toolCount
 )
 
-var toolLabels = [toolCount]string{"Tool : none", "Roundabout", "Wall", "Stop", "Yield", "Traffic Light"}
+var toolLabels = [toolCount]string{"Tool : none", "Roundabout", "Wall", "Stop", "Yield", "Traffic Light", "Road One Way", "Road Two Way"}
 
 const ButtonToolX = ButtonX + 6*StepBetweenButtons
 

@@ -139,6 +139,10 @@ func (g *Game) handleToolInput() {
 		g.removeObjectAt(pos)
 		return
 	}
+	if g.tool == toolRoadOneWay || g.tool == toolRoadTwoWay {
+		g.handleRoadInput()
+		return
+	}
 	if g.tool == toolWall {
 		g.handleWallInput(pos)
 		return

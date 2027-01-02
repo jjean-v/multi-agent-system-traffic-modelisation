@@ -233,6 +233,7 @@ func (c *Car) noticeStop(sign obj.Object) {
 	envAgentResp := c.askEnv(com.GET_ClosestArc)
 	if envAgentResp.Type != com.ClosestArc {
 		log.Println("Car :", c.id, "unexpected response type for get closest Car Arc")
+		return
 	}
 
 	// Utilisation de du micro service pour obtenir l'id de l'arc sur lequel est l'objet
@@ -243,6 +244,7 @@ func (c *Car) noticeStop(sign obj.Object) {
 
 	if envObjectResp.Type != com.ClosestArc {
 		log.Println("Car :", c.id, "unexpected response type for get closest Car Arc")
+		return
 	}
 
 	if envAgentResp.Data != envObjectResp.Data {

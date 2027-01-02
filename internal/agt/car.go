@@ -9,8 +9,6 @@ import (
 	"project/internal/utils"
 )
 
-var prudent = &graph.Profile{Lambda: 30} // Temporaire
-
 type CarState int
 
 const (

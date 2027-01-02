@@ -20,7 +20,9 @@ type Agent interface {
 	GetHitbox() int
 	GetFieldOfVision() utils.FieldOfVision
 	GetItinary() utils.Stack[*graph.Node]
+	GetPatience() graph.Profile
 	SetItinary(travel []*graph.Node)
+	SetPatience(profile graph.Profile)
 	SetGoal(goal *graph.Node)
 	String() string
 	GetSummary() BaseAgentSummary
@@ -52,6 +54,7 @@ type BaseAgent struct {
 
 	phone    bool
 	inAHurry bool
+	patience graph.Profile // Valeur qui diminue plus l'agent est pressé -> L'agent prendra des chemins plus risqué
 
 	itinary utils.Stack[*graph.Node]
 
@@ -96,8 +99,16 @@ func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 
+func (b *BaseAgent) GetPatience() graph.Profile {
+	return b.patience
+}
+
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary.ListToStack(travel)
+}
+
+func (b *BaseAgent) SetPatience(profile graph.Profile) {
+	b.patience = profile
 }
 
 func (b *BaseAgent) SetGoal(goal *graph.Node) {
@@ -259,7 +270,7 @@ func (b *BaseAgent) CreateItinary() []*graph.Node {
 		return nil
 	}
 
-	path, _, find := graph.FindPath(node_depart, b.goal, prudent)
+	path, _, find := graph.FindPath(node_depart, b.goal, &b.patience)
 	if !find {
 		log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
 		return nil

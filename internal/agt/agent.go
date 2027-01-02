@@ -20,7 +20,9 @@ type Agent interface {
 	GetHitbox() int
 	GetFieldOfVision() utils.FieldOfVision
 	GetItinary() utils.Stack[*graph.Node]
+	GetPatience() graph.Profile
 	SetItinary(travel []*graph.Node)
+	SetPatience(profile graph.Profile)
 	SetGoal(goal *graph.Node)
 	String() string
 	GetSummary() BaseAgentSummary
@@ -52,6 +54,7 @@ type BaseAgent struct {
 
 	phone    bool
 	inAHurry bool
+	patience graph.Profile // Valeur qui diminue plus l'agent est pressé -> L'agent prendra des chemins plus risqué
 
 	itinary utils.Stack[*graph.Node]
 
@@ -96,8 +99,16 @@ func (b *BaseAgent) GetItinary() utils.Stack[*graph.Node] {
 	return b.itinary
 }
 
+func (b *BaseAgent) GetPatience() graph.Profile {
+	return b.patience
+}
+
 func (b *BaseAgent) SetItinary(travel []*graph.Node) {
 	b.itinary.ListToStack(travel)
+}
+
+func (b *BaseAgent) SetPatience(profile graph.Profile) {
+	b.patience = profile
 }
 
 func (b *BaseAgent) SetGoal(goal *graph.Node) {
@@ -243,4 +254,26 @@ func (b *BaseAgent) updatePerceptionByTemper() {
 
 	b.speedLimit = min(max(limit, b.minSpeed), b.maxSpeed)
 	b.fieldOfVision = fov.Clamped(b.minFieldOfVision, b.maxFieldOfVision)
+}
+
+func (b *BaseAgent) CreateItinary() []*graph.Node {
+
+	envResp := b.askEnv(com.GET_ClosestCarNode)
+	if envResp.Type != com.ClosestCarNode {
+		log.Println("Car :", b.id, "unexpected response type for get closest car Node")
+		return nil
+	}
+
+	node_depart, ok := envResp.Data.(*graph.Node)
+	if !ok {
+		log.Println("Car :", b.id, "can't access to it's closest node")
+		return nil
+	}
+
+	path, _, find := graph.FindPath(node_depart, b.goal, &b.patience)
+	if !find {
+		log.Println("No path found") // Voir ce qu'on fait, peut être supprimer le goal
+		return nil
+	}
+	return path
 }

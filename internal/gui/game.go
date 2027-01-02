@@ -37,7 +37,7 @@ const (
 	ThresholdArc         = 10
 	Radius               = 15
 
-	ButtonW             = 150
+	ButtonW             = 180
 	ButtonH             = 40
 	SpaceBetweenButtons = 40
 	StepBetweenButtons  = ButtonW + SpaceBetweenButtons

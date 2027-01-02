@@ -468,3 +468,183 @@ func TestMoveObjectAndPlaceNearFail(t *testing.T) {
 		t.Fatal("MoveObject should return false for unknown id")
 	}
 }
+
+func TestGraphRequestsAndConcurrentSafety(t *testing.T) {
+	s := NewSimulation()
+	_, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateEnvironment failed: %v", err)
+	}
+
+	simuIn := make(chan com.SimuRequest)
+	NewSimuMicroService(s, simuIn).Start()
+
+	ask := func(reqType com.SimuRequestType, data any) com.SimuResponse {
+		out := make(chan com.SimuResponse)
+		simuIn <- *com.NewSimuRequest(reqType, out, data)
+		return <-out
+	}
+
+	r1 := ask(com.SIMU_AddNode, com.AddNodeParams{X: 10, Y: 10, Radius: 10})
+	r2 := ask(com.SIMU_AddNode, com.AddNodeParams{X: 100, Y: 10, Radius: 10})
+	if r1.Type != com.SimuObjectCreated || r2.Type != com.SimuObjectCreated {
+		t.Fatalf("expected car nodes created, got %v / %v", r1.Type, r2.Type)
+	}
+	n1 := r1.Data.(*graph.Node)
+	n2 := r2.Data.(*graph.Node)
+
+	rArc := ask(com.SIMU_AddArc, com.AddArcParams{InID: n1.GetId(), OutID: n2.GetId()})
+	if rArc.Type != com.SimuObjectCreated || rArc.Data.(*graph.Arc) == nil {
+		t.Fatalf("expected car arc created, got %v (%v)", rArc.Type, rArc.Data)
+	}
+
+	rp1 := ask(com.SIMU_AddPedestrianNode, com.AddNodeParams{X: 20, Y: 20, Radius: 8})
+	rp2 := ask(com.SIMU_AddPedestrianNode, com.AddNodeParams{X: 80, Y: 20, Radius: 8})
+	if rp1.Type != com.SimuObjectCreated || rp2.Type != com.SimuObjectCreated {
+		t.Fatalf("expected pedestrian nodes created, got %v / %v", rp1.Type, rp2.Type)
+	}
+	pn1 := rp1.Data.(*graph.Node)
+	pn2 := rp2.Data.(*graph.Node)
+
+	rpArc := ask(com.SIMU_AddPedestrianArc, com.AddArcParams{InID: pn1.GetId(), OutID: pn2.GetId()})
+	if rpArc.Type != com.SimuObjectCreated || rpArc.Data.(*graph.Arc) == nil {
+		t.Fatalf("expected pedestrian arc created, got %v (%v)", rpArc.Type, rpArc.Data)
+	}
+
+	ask(com.SIMU_Start, com.StartSimuParams{FPS: 60})
+	for i := 0; i < 20; i++ {
+		wResp := ask(com.SIMU_AddWall, com.AddWallParams{
+			Pos:    graph.NewVec2f(float32(i*10), 50),
+			Width:  10,
+			Height: 10,
+		})
+		if wResp.Type != com.SimuObjectCreated {
+			t.Fatalf("AddWall failed: %v (%v)", wResp.Type, wResp.Data)
+		}
+		w := wResp.Data.(*obj.Wall)
+		mResp := ask(com.SIMU_MoveObject, com.MoveObjectParams{
+			ID:  w.GetId(),
+			Pos: graph.NewVec2f(float32(i*10+5), 60),
+		})
+		if mResp.Type != com.SimuDone {
+			t.Fatalf("expected SimuDone for MoveObject, got %v (%v)", mResp.Type, mResp.Data)
+		}
+		gResp := ask(com.SIMU_GetObjects, nil)
+		if gResp.Type != com.SimuObjectsList {
+			t.Fatalf("GetObjects failed: %v", gResp.Type)
+		}
+	}
+	ask(com.SIMU_Stop, nil)
+}
+
+func TestPOINodesInitAndSave(t *testing.T) {
+	s := NewSimulation()
+	simuIn := make(chan com.SimuRequest)
+	NewSimuMicroService(s, simuIn).Start()
+
+	ask := func(reqType com.SimuRequestType, data any) com.SimuResponse {
+		out := make(chan com.SimuResponse)
+		simuIn <- *com.NewSimuRequest(reqType, out, data)
+		return <-out
+	}
+
+	bf := ask(com.SIMU_AddPedestrianNode, com.AddNodeParams{X: 0, Y: 0, Radius: 10, Tags: []string{"POI", "BF"}}).Data.(*graph.Node)
+	mid := ask(com.SIMU_AddPedestrianNode, com.AddNodeParams{X: 50, Y: 0, Radius: 10}).Data.(*graph.Node)
+	pic := ask(com.SIMU_AddPedestrianNode, com.AddNodeParams{X: 100, Y: 0, Radius: 10, Tags: []string{"POI", "Pic"}}).Data.(*graph.Node)
+	ask(com.SIMU_AddPedestrianArc, com.AddArcParams{InID: bf.GetId(), OutID: mid.GetId()})
+	ask(com.SIMU_AddPedestrianArc, com.AddArcParams{InID: mid.GetId(), OutID: pic.GetId()})
+
+	if !bf.HasTag("POI") || !bf.HasTag("BF") || mid.HasTag("POI") {
+		t.Fatalf("unexpected tags: bf=%v mid=%v", bf.GetTags(), mid.GetTags())
+	}
+
+	s.InitAgents(0, 5, nil)
+	for _, a := range s.GetAgents() {
+		pos := a.GetPos()
+		if pos != bf.GetPose() && pos != pic.GetPose() {
+			t.Fatalf("expected pedestrian spawn at BF or Pic POI, got %v", pos)
+		}
+	}
+
+	// Vérifie la persistance JSON des tags sur le graphe voiture
+	n := ask(com.SIMU_AddNode, com.AddNodeParams{X: 10, Y: 20, Radius: 10, Tags: []string{"POI", "Nord"}}).Data.(*graph.Node)
+	raw, err := s.GetGraph().ExportGraph()
+	if err != nil {
+		t.Fatalf("ExportGraph failed: %v", err)
+	}
+	loaded, err := graph.ImportGraph(raw)
+	if err != nil {
+		t.Fatalf("ImportGraph failed: %v", err)
+	}
+	ln := loaded.GetNodeByID(n.GetId())
+	if ln == nil || !ln.HasTag("POI") || !ln.HasTag("Nord") {
+		t.Fatalf("expected tags persisted after import, got %v", ln)
+	}
+}
+
+func TestLoadGraphsMicroService(t *testing.T) {
+	s := NewSimulation()
+	e, err := s.CreateEnvironment(graph.NewVec2f(1000, 1000), nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateEnvironment failed: %v", err)
+	}
+
+	simuIn := make(chan com.SimuRequest)
+	NewSimuMicroService(s, simuIn).Start()
+
+	ask := func(reqType com.SimuRequestType, data any) com.SimuResponse {
+		out := make(chan com.SimuResponse)
+		simuIn <- *com.NewSimuRequest(reqType, out, data)
+		return <-out
+	}
+
+	// Empty request should fail.
+	if resp := ask(com.SIMU_LoadGraphs, com.LoadGraphsParams{}); resp.Type != com.SimuError {
+		t.Fatalf("expected SimuError for empty LoadGraphsParams, got %v", resp.Type)
+	}
+
+	// Create an old road that should become orphaned when a new car graph is loaded.
+	old1 := s.AddNode(0, 0, 10)
+	old2 := s.AddNode(50, 0, 10)
+	oldRoad := s.AddRoad(old1.GetId(), old2.GetId())
+	if oldRoad == nil {
+		t.Fatal("AddRoad should succeed")
+	}
+
+	carGraph := graph.NewGraph()
+	c1 := carGraph.CreateNode(100, 100, 15)
+	c1.AddTag("POI")
+	c2 := carGraph.CreateNode(200, 100, 15)
+	carGraph.AddConnection(c1.GetId(), c2.GetId())
+	carData := carGraph.ToGraphData()
+
+	pedGraph := graph.NewGraph()
+	p1 := pedGraph.CreateNode(10, 200, 10)
+	p2 := pedGraph.CreateNode(90, 200, 10)
+	pedGraph.AddConnection(p1.GetId(), p2.GetId())
+	pedData := pedGraph.ToGraphData()
+
+	resp := ask(com.SIMU_LoadGraphs, com.LoadGraphsParams{
+		Car:        &carData,
+		Pedestrian: &pedData,
+	})
+	if resp.Type != com.SimuDone {
+		t.Fatalf("expected SimuDone for SIMU_LoadGraphs, got %v (%v)", resp.Type, resp.Data)
+	}
+
+	if len(s.GetGraph().GetNodes()) != 2 || len(s.GetGraph().GetArcs()) != 1 {
+		t.Fatalf("unexpected car graph after load: %d nodes, %d arcs", len(s.GetGraph().GetNodes()), len(s.GetGraph().GetArcs()))
+	}
+	if s.GetPedestrianGraph() == nil || len(s.GetPedestrianGraph().GetNodes()) != 2 || len(s.GetPedestrianGraph().GetArcs()) != 1 {
+		t.Fatalf("unexpected pedestrian graph after load")
+	}
+	if e.GetClosestCarNode(graph.NewVec2f(102, 102)) == nil {
+		t.Fatal("expected env car graph to be synced")
+	}
+	if e.GetClosestPedestrianNode(graph.NewVec2f(12, 202)) == nil {
+		t.Fatal("expected env pedestrian graph to be synced")
+	}
+	if s.GetObjectByID(oldRoad.GetId()) != nil {
+		t.Fatal("expected old road to be cleaned up after loading new car graph")
+	}
+}

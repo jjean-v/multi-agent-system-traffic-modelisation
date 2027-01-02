@@ -7,10 +7,11 @@ import (
 )
 
 type NodeData struct {
-	ID     uint    `json:"id"`
-	X      float32 `json:"x"`
-	Y      float32 `json:"y"`
-	Radius uint    `json:"radius"`
+	ID     uint     `json:"id"`
+	X      float32  `json:"x"`
+	Y      float32  `json:"y"`
+	Radius uint     `json:"radius"`
+	Tags   []string `json:"tags,omitempty"`
 }
 
 type RuleData struct {
@@ -45,6 +46,7 @@ func (g *Graph) ToGraphData() GraphData {
 			X:      n.pos.GetX(),
 			Y:      n.pos.GetY(),
 			Radius: n.radius,
+			Tags:   n.tags,
 		})
 	}
 	sort.Slice(data.Nodes, func(i, j int) bool {
@@ -86,6 +88,9 @@ func GraphFromData(data GraphData) Graph {
 	g := NewGraph()
 	for _, n := range data.Nodes {
 		node := NewNode(n.ID, NewVec2f(n.X, n.Y), n.Radius)
+		for _, tag := range n.Tags {
+			node.AddTag(tag)
+		}
 		g.nodes[n.ID] = node
 		if n.ID >= g.nextNodeID {
 			g.nextNodeID = n.ID + 1
@@ -135,6 +140,9 @@ func (g *Graph) AddSubGraph(data GraphData, offset Vec2f) ([]uint, []uint, []uin
 	for _, n := range data.Nodes {
 		created := g.CreateNode(int(n.X+offset.GetX()), int(n.Y+offset.GetY()), n.Radius)
 		created.SetPos(NewVec2f(n.X+offset.GetX(), n.Y+offset.GetY()))
+		for _, tag := range n.Tags {
+			created.AddTag(tag)
+		}
 		idMap[n.ID] = created.id
 		nodeIDs = append(nodeIDs, created.id)
 	}

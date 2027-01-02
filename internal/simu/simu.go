@@ -51,6 +51,26 @@ func (s *Simulation) GetGraph() *graph.Graph {
 
 func (s *Simulation) SetPedestrianGraph(g *graph.Graph) {
 	s.pedestrianGraph = g
+	s.SyncEnvironment()
+}
+
+func (s *Simulation) LoadGraphs(car *graph.GraphData, pedestrian *graph.GraphData) bool {
+	if car == nil && pedestrian == nil {
+		return false
+	}
+	if car != nil {
+		s.graph = graph.GraphFromData(*car)
+		s.objects = make([]obj.Object, 0)
+		s.nextObjectID = 0
+		s.lightGroups = make([]*TrafficLightGroup, 0)
+		s.nextLightGroupID = 0
+	}
+	if pedestrian != nil {
+		g := graph.GraphFromData(*pedestrian)
+		s.pedestrianGraph = &g
+	}
+	s.SyncEnvironment()
+	return true
 }
 
 func (s *Simulation) GetPedestrianGraph() *graph.Graph {
@@ -75,6 +95,7 @@ func (s *Simulation) SyncEnvironment() {
 		return
 	}
 	s.env.SetCarGraph(&s.graph)
+	s.env.SetPedestrianGraph(s.pedestrianGraph)
 	s.env.SetObjects(s.objects)
 	s.env.SetAgents(s.agents)
 }
@@ -210,6 +231,49 @@ func (s *Simulation) Update(dt float64) {
 	if s.env != nil {
 		// s.env.Update() // la simu doit posseder les agents et les donner à cette fonction
 	}
+}
+
+func (s *Simulation) AddNode(x int, y int, radius uint) *graph.Node {
+	n := s.graph.CreateNode(x, y, radius)
+	s.SyncEnvironment()
+	return n
+}
+
+func (s *Simulation) AddArc(inID uint, outID uint) *graph.Arc {
+	if !s.graph.AddConnection(inID, outID) {
+		return nil
+	}
+	s.SyncEnvironment()
+	if n := s.graph.GetNodeByID(inID); n != nil {
+		for _, arc := range n.GetArcs() {
+			if arc.GetNextNode().GetId() == outID {
+				return arc
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Simulation) AddPedestrianNode(x int, y int, radius uint) *graph.Node {
+	if s.pedestrianGraph == nil {
+		g := graph.NewGraph()
+		s.pedestrianGraph = &g
+	}
+	return s.pedestrianGraph.CreateNode(x, y, radius)
+}
+
+func (s *Simulation) AddPedestrianArc(inID uint, outID uint) *graph.Arc {
+	if s.pedestrianGraph == nil || !s.pedestrianGraph.AddConnection(inID, outID) {
+		return nil
+	}
+	if n := s.pedestrianGraph.GetNodeByID(inID); n != nil {
+		for _, arc := range n.GetArcs() {
+			if arc.GetNextNode().GetId() == outID {
+				return arc
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Simulation) AddRoad(inID uint, outID uint) *obj.Road {
@@ -382,6 +446,22 @@ func nodesToSlice(g *graph.Graph) []*graph.Node {
 	return nodes
 }
 
+func poiNodes(g *graph.Graph) []*graph.Node {
+	if g == nil {
+		return nil
+	}
+	var pois []*graph.Node
+	for _, n := range g.GetNodes() {
+		if n.HasTag("POI") {
+			pois = append(pois, n)
+		}
+	}
+	if len(pois) >= 2 {
+		return pois
+	}
+	return nodesToSlice(g)
+}
+
 func pickStartAndGoal(nodes []*graph.Node) (*graph.Node, *graph.Node) {
 	if len(nodes) == 0 {
 		return nil, nil
@@ -398,11 +478,11 @@ func pickStartAndGoal(nodes []*graph.Node) (*graph.Node, *graph.Node) {
 }
 
 // InitAgents crée les voitures et piétons sur leurs graphes respectifs,
-// avec une position de départ, un but et un itinéraire (si un chemin existe).
+// avec une position de départ et un but (l'itinéraire est géré par Deliberate).
+// Si au moins 2 nœuds ont le tag "POI", départ et but sont choisis parmi eux.
 func (s *Simulation) InitAgents(nbCars int, nbPedestrians int, envChan chan com.EnvRequest) {
-	carNodes := nodesToSlice(&s.graph)
+	carNodes := poiNodes(&s.graph)
 	carFov := utils.NewFieldOfVision(120, float32(math.Pi/3))
-	defaultProfile := &graph.Profile{Lambda: 1.0}
 
 	for i := 0; i < nbCars; i++ {
 		if len(carNodes) == 0 {
@@ -412,13 +492,10 @@ func (s *Simulation) InitAgents(nbCars int, nbPedestrians int, envChan chan com.
 		car := agt.NewCar(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), carFov, nil)
 		s.nextAgentID++
 		car.SetGoal(goal)
-		if path, _, ok := graph.FindPath(start, goal, defaultProfile); ok {
-			car.SetItinary(path)
-		}
 		s.agents = append(s.agents, car)
 	}
 
-	pedNodes := nodesToSlice(s.pedestrianGraph)
+	pedNodes := poiNodes(s.pedestrianGraph)
 	pedFov := utils.NewFieldOfVision(60, float32(math.Pi/2))
 
 	for i := 0; i < nbPedestrians; i++ {
@@ -429,9 +506,6 @@ func (s *Simulation) InitAgents(nbCars int, nbPedestrians int, envChan chan com.
 		ped := agt.NewPedestrian(s.nextAgentID, start.GetPose(), graph.NewVec2f(0, 0), pedFov, nil, envChan)
 		s.nextAgentID++
 		ped.SetGoal(goal)
-		if path, _, ok := graph.FindPath(start, goal, defaultProfile); ok {
-			ped.SetItinary(path)
-		}
 		s.agents = append(s.agents, ped)
 	}
 

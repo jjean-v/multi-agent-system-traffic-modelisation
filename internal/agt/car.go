@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"project/internal/com"
 	"project/internal/graph"
+	"project/internal/obj"
 	"project/internal/utils"
 )
 
@@ -36,9 +37,20 @@ func (cs CarState) String() string {
 	return carStateName[cs]
 }
 
+const (
+	tickDuration   float32 = 1.0 / 30.0 // même dt que computeNextPosition
+	stopDuration   float32 = 10         // secondes simulées à l'arrêt
+	stopDistance   float32 = 20
+	stopForgetDist float32 = 80 // doit être > rayon max du champ de vision
+)
+
 type Car struct {
 	BaseAgent
 	state CarState
+
+	stopSign  obj.Object // stop en cours de traitement, nil sinon
+	stopDone  bool       // true = arrêt déjà marqué à ce stop
+	stopTimer float32    // temps passé à l'arrêt
 }
 
 func NewCar(
@@ -105,10 +117,14 @@ func (c *Car) Deliberate() {
 	} else if !c.itinary.IsEmpty() {
 		c.state = Driving
 		nextPos := c.computeNextPosition()
-		correction := c.computeCorrection(nextPos)
-		c.DetectObject()
 
+		correction := c.computeCorrection(nextPos)
 		nextPos = nextPos.Add(correction)
+
+		if c.state != Crash {
+			nextPos = nextPos.Add(c.DetectObject(nextPos))
+		}
+
 		c.memory.nextPos = nextPos
 		if c.itinary.IsEmpty() { // Il a atteint l'objectif
 			c.goal = nil
@@ -136,13 +152,10 @@ func (c *Car) computeCorrection(nextPos graph.Vec2f) graph.Vec2f {
 			if diff.GetLengthSquared() <= minDist*minDist { // Collision
 				return c.CarCrash(nextPos)
 			}
-
 			if c.speed.GetLength() < 15 && diff.GetLength() < 1.5*minDist { // La voiture avance assez lentement pour pouvoir s'arrêter, et elle est proche de la voiture de devant
-				correction = nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
-				c.state = CStop
-				c.speed = c.memory.lastDirection
+				correction = c.CarStop(nextPos)
 			} else {
-				c.CarBreak()
+				c.CarFastBreak()
 			}
 			return correction
 		}
@@ -158,11 +171,23 @@ func (c *Car) CarCrash(nextPos graph.Vec2f) graph.Vec2f {
 	return correction
 }
 
-func (c *Car) CarBreak() {
+func (c *Car) CarSlowBreak() {
 	c.state = Breaking
-	c.speed = c.speed.Scale(0.92) // On réduit la vitesse
+	c.speed = c.speed.Scale(0.98) // On réduit la vitesse
 }
 
+func (c *Car) CarFastBreak() {
+	c.state = Breaking
+	c.speed = c.speed.Scale(0.93)
+}
+
+func (c *Car) CarStop(nextPos graph.Vec2f) graph.Vec2f {
+	correction := nextPos.Sub(c.GetPos()).Scale(-1) // arrêt total de la voiture
+	c.state = CStop
+	c.speed = c.memory.lastDirection
+	return correction
+
+}
 func (c *Car) CreateItinary() []*graph.Node {
 
 	envResp := c.askEnv(com.GET_ClosestCarNode)
@@ -185,13 +210,64 @@ func (c *Car) CreateItinary() []*graph.Node {
 	return path
 }
 
-func (c *Car) DetectObject() {
+func (c *Car) DetectObject(nextpos graph.Vec2f) graph.Vec2f {
+	correction := graph.NewVec2f(0, 0)
 	for _, o := range c.memory.objectsISee {
-		log.Println("object detected: ", o.GetTags())
 		tags := o.GetTags()
 		if tags.HasTag("RoadSign.Stop") {
-			c.CarBreak()
-			c.memory.nextPos = c.pos
+			c.noticeStop(o)
+
+		} else if tags.HasTag("RoadSign.TrafficLight") {
+			// On verra
 		}
+		return c.handleStop(nextpos)
 	}
+	return correction
+}
+
+func (c *Car) noticeStop(sign obj.Object) {
+	if c.stopSign != nil && (!c.stopDone || c.stopSign.GetId() == sign.GetId()) {
+		return
+	}
+	c.stopSign = sign
+	c.stopDone = false
+	c.stopTimer = 0
+}
+
+func (c *Car) handleStop(nextPos graph.Vec2f) graph.Vec2f {
+	none := graph.NewVec2f(0, 0)
+	if c.stopSign == nil {
+		return none
+	}
+
+	toSign := c.stopSign.GetPos().Sub(c.GetPos())
+	dist := toSign.GetLength()
+
+	if c.stopDone {
+		if dist > stopForgetDist {
+			c.stopSign = nil
+		}
+		return none
+	}
+
+	if dist > stopForgetDist || c.speed.Dot(toSign) < 0 {
+		c.stopSign = nil
+		return none
+	}
+
+	// 1. Approche
+	if dist >= stopDistance || c.speed.GetLength() >= 10 {
+		c.CarSlowBreak()
+		return none
+	}
+
+	// 2. Attente
+	c.stopTimer += tickDuration
+	if c.stopTimer < stopDuration {
+		return c.CarStop(nextPos)
+	}
+
+	// 3. Départ
+	c.stopDone = true
+	return none
 }

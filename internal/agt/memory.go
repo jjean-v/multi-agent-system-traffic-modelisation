@@ -13,6 +13,7 @@ type Memory struct {
 	objectsAroundMe []obj.Object
 	reportChan      chan<- com.Report
 	nextPos         graph.Vec2f
+	lastDirection   graph.Vec2f
 }
 
 func NewMemory() *Memory {

@@ -3,7 +3,6 @@ package env
 import (
 	"math"
 	"project/internal/agt"
-	"project/internal/com"
 	"project/internal/graph"
 	"project/internal/obj"
 	"project/internal/utils"
@@ -19,8 +18,6 @@ type Environment struct {
 
 	pedestrianGraph *graph.Graph
 	carGraph        *graph.Graph
-
-	in chan com.Message //A modifier plus tard je pense mais pour les fonctions de l'env on en a pas besoin mnt. C'est un peu un squelette là
 }
 
 // Need to be done by the simulation while nobody is doing smth.
@@ -54,7 +51,16 @@ func (e *Environment) updateAgentsGrid() {
 	}
 }
 
-func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph, in chan com.Message) (*Environment, error) {
+// Put all objects in the grid
+func (e *Environment) updateObjectsGrid() {
+	e.objectsGrid.Clear()
+
+	for i, o := range e.objects {
+		e.objectsGrid.AddTo(o.GetPos(), i)
+	}
+}
+
+func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Object, pedestrianGraph *graph.Graph, carGraph *graph.Graph) (*Environment, error) {
 	agentsGrid, err := utils.NewGrid(mapSize, graph.NewVec2i(10, 10))
 	if err != nil {
 		return nil, err
@@ -72,21 +78,11 @@ func NewEnvironment(mapSize graph.Vec2f, agents []agt.Agent, objects []obj.Objec
 		objects,
 		pedestrianGraph,
 		carGraph,
-		in,
 	}
 
 	e.Update(agents)
 
 	return e, nil
-}
-
-// Put all objects in the grid
-func (e *Environment) updateObjectsGrid() {
-	e.objectsGrid.Clear()
-
-	for i, o := range e.objects {
-		e.objectsGrid.AddTo(o.GetPos(), i)
-	}
 }
 
 func (e *Environment) SetObjects(objects []obj.Object) {
@@ -130,7 +126,7 @@ func (e *Environment) GetAgentsAroundMe(agentID int, agentPos graph.Vec2f) []agt
 	for _, cA := range cellsAround {
 		for _, i := range cA {
 			a := e.agents[i]
-			if agentPos.GetDistanceSquaredWith(a.GetPos()) <= 15*15 { //15 est à redéfinir car on a pas défini ce champ de detection
+			if agentPos.GetDistanceSquaredWith(a.GetPos()) <= 25*25 { //15 est à redéfinir car on a pas défini ce champ de detection
 				if agentID != a.GetId() {
 					agentsAroundMe = append(agentsAroundMe, a)
 				}

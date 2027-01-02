@@ -15,10 +15,10 @@ var msFov = utils.NewFieldOfVision(20, math.Pi/4)
 var msRight = graph.NewVec2f(1, 0) // l'agent 0 regarde vers la droite
 
 var msAgents = []agt.Agent{
-	agt.NewPedestrian(0, graph.NewVec2f(50, 50), msRight, msFov, nil, nil), // l'agent testé
-	agt.NewPedestrian(1, graph.NewVec2f(55, 50), msRight, msFov, nil, nil), // devant, proche
-	agt.NewPedestrian(2, graph.NewVec2f(45, 50), msRight, msFov, nil, nil), // derrière, proche
-	agt.NewPedestrian(3, graph.NewVec2f(90, 90), msRight, msFov, nil, nil), // loin
+	agt.NewPedestrian(0, graph.NewVec2f(50, 50), 1, 1, 5, 5, fov, fov, nil, nil), // l'agent testé
+	agt.NewPedestrian(1, graph.NewVec2f(55, 50), 1, 1, 5, 5, fov, fov, nil, nil), // devant, proche
+	agt.NewPedestrian(2, graph.NewVec2f(45, 50), 1, 1, 5, 5, fov, fov, nil, nil), // derrière, proche
+	agt.NewPedestrian(3, graph.NewVec2f(90, 90), 1, 1, 5, 5, fov, fov, nil, nil), // loin
 }
 
 var msObjects = []obj.Object{
@@ -40,7 +40,7 @@ func TestEnvMicroService(t *testing.T) {
 	carGraph.CreateNode(50, 25, 1)            // 25
 	carGraph.CreateNode(5, 5, 1)              // ≈ 64
 
-	e, err := NewEnvironment(graph.NewVec2f(100, 100), msAgents, msObjects, &pedGraph, &carGraph, nil)
+	e, err := NewEnvironment(graph.NewVec2f(100, 100), msAgents, msObjects, &pedGraph, &carGraph)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	me := msAgents[0]
-	s := agt.NewBaseAgentSummary(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision())
+	s := agt.NewBaseAgentSummary(me.GetId(), me.GetPos(), me.GetSpeed(), me.GetFieldOfVision(), me.GetHitbox())
 
 	// --- Agents autour de moi : attendu 1 et 2 ---
 	resp := ask(com.EnvRequest{Type: com.GET_AgentsAroundMe, Summary: s})
@@ -150,7 +150,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	// --- Agent à la position (51, 50) avec rayon 5 : attendu agent 0 ---
-	clickNear := com.NewAgentAtSummary(graph.NewVec2f(51, 50), 5)
+	clickNear := agt.NewBaseAgentSummary(5, graph.NewVec2f(51, 50), graph.NewVec2f(0, 0), msFov, 5)
 	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickNear})
 	if resp.Type != com.AgentAt {
 		t.Errorf("AgentAt: mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)
@@ -163,7 +163,7 @@ func TestEnvMicroService(t *testing.T) {
 	}
 
 	// --- Aucun agent à la position (0, 0) avec rayon 5 : attendu nil ---
-	clickFar := com.NewAgentAtSummary(graph.NewVec2f(0, 0), 5)
+	clickFar := agt.NewBaseAgentSummary(5, graph.NewVec2f(0, 0), graph.NewVec2f(0, 0), msFov, 5)
 	resp = ask(com.EnvRequest{Type: com.GET_AgentAt, Summary: clickFar})
 	if resp.Type != com.AgentAt {
 		t.Errorf("AgentAt (loin): mauvais type de réponse, got: %v (%v)", resp.Type, resp.Data)

@@ -10,10 +10,11 @@ type BaseAgentSummary struct {
 	pos           graph.Vec2f
 	speed         graph.Vec2f
 	fieldOfVision utils.FieldOfVision
+	hitbox        int
 }
 
-func NewBaseAgentSummary(id int, pos, speed graph.Vec2f, fieldOfVision utils.FieldOfVision) BaseAgentSummary {
-	return BaseAgentSummary{id, pos, speed, fieldOfVision}
+func NewBaseAgentSummary(id int, pos, speed graph.Vec2f, fieldOfVision utils.FieldOfVision, hitbox int) BaseAgentSummary {
+	return BaseAgentSummary{id, pos, speed, fieldOfVision, hitbox}
 }
 
 // Getters
@@ -31,4 +32,8 @@ func (s BaseAgentSummary) GetSpeed() graph.Vec2f {
 
 func (s BaseAgentSummary) GetFieldOfVision() utils.FieldOfVision {
 	return s.fieldOfVision
+}
+
+func (s BaseAgentSummary) GetHitbox() int {
+	return s.hitbox
 }

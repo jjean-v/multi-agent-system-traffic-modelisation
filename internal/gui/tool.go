@@ -19,10 +19,11 @@ const (
 	toolLight
 	toolRoadOneWay
 	toolRoadTwoWay
+	toolCrosswalk
 	toolCount
 )
 
-var toolLabels = [toolCount]string{"Tool : none", "Roundabout", "Wall", "Stop", "Yield", "Traffic Light", "Road One Way", "Road Two Way"}
+var toolLabels = [toolCount]string{"Tool : none", "Roundabout", "Wall", "Stop", "Yield", "Traffic Light", "Road One Way", "Road Two Way", "Crosswalk"}
 
 const ButtonToolX = ButtonX + 6*StepBetweenButtons
 
@@ -80,7 +81,7 @@ func (g *Game) drawToolPreview(screen *ebiten.Image) {
 		drawRoundaboutPreview(screen, x, y)
 	case toolWall:
 		g.drawWallPreview(screen, x, y)
-	case toolStop, toolYield, toolLight:
+	case toolStop, toolYield, toolLight, toolCrosswalk:
 		drawRoadSignPreview(screen, x, y)
 	}
 }
